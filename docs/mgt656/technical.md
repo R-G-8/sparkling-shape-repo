@@ -40,8 +40,8 @@
   sign up, import the sample file, rank by click, arrow key and swipe, open a
   title, get recommendations, follow a friend on a phone-sized screen, and
   check the A/B page counts one impression and one click. They fail on any
-  JavaScript error. To finish: make the three jobs required checks on `main`
-  (needs a repo admin).
+  JavaScript error. All three jobs are required checks on `main` (branch
+  protection), so a pull request can't merge until they pass.
 - **CD with a deliberate promote step:** merging to `main` deploys staging
   automatically. Production deploys the `production` branch, which moves only
   when someone runs **Actions → Promote to production**
