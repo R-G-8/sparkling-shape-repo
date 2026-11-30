@@ -9,7 +9,8 @@ on every pull request.
 
 ## What shipped
 
-Everything below is in the Sprint 3 pull request, which closes
+Everything below shipped in pull request
+[#24](https://github.com/R-G-8/sparkling-shape-repo/pull/24), which closes
 [#5](https://github.com/R-G-8/sparkling-shape-repo/issues/5),
 [#6](https://github.com/R-G-8/sparkling-shape-repo/issues/6) and
 [#7](https://github.com/R-G-8/sparkling-shape-repo/issues/7).
