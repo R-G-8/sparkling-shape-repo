@@ -10,6 +10,7 @@ reasons are cut to one line, and we need at least MIN_RECOMMENDATIONS left.
 import json
 import logging
 import re
+import unicodedata
 from datetime import timedelta
 
 from django.conf import settings
@@ -72,11 +73,31 @@ _SEASON_SUFFIX_RE = re.compile(
 
 
 def normalize(title):
-    """Loose key for matching titles: case, punctuation, a leading "the" and a
+    """Loose key for matching titles: case, accents, punctuation, a leading "the" and a
     trailing season ("…: Season 2") don't matter."""
     title = _SEASON_SUFFIX_RE.sub("", title)
-    key = re.sub(r"[^0-9a-z]+", " ", title.casefold()).strip()
+    folded = unicodedata.normalize("NFKD", title.casefold())
+    folded = "".join(char for char in folded if not unicodedata.combining(char))
+    key = re.sub(r"[^0-9a-z]+", " ", folded).strip()
     return re.sub(r"^the ", "", key)
+
+
+# normalize() already drops "…: Season 2". This also catches seasons written
+# without a colon or in other languages: "Dark Season 2", "Élite Temporada 3".
+# Not "Part" or "Vol.": "Dune: Part Two" and "Kill Bill: Vol. 2" are new films.
+_MORE_OF_THE_SAME = re.compile(
+    r"^(?:season|series|temporada|staffel|saison)s?\s+"
+    r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b"
+    r"|^(?:the )?(?:final|complete|limited) (?:season|series)\b"
+)
+
+
+def is_already_watched(title, history):
+    """True if `title` is in `history` (a set of normalized keys), or a season of one of them."""
+    key = normalize(title)
+    if key in history:
+        return True
+    return any(key.startswith(watched + " ") and _MORE_OF_THE_SAME.match(key[len(watched) + 1 :]) for watched in history)
 
 
 def input_titles(user):
@@ -129,7 +150,8 @@ def build_messages(titles, ranked_count, services):
                 f"{taste}\n"
                 f"They subscribe to: {', '.join(services) or 'Netflix'}. Prefer titles on those services.\n"
                 f"Recommend {ASK_FOR} real titles they have not seen. Do not include any title from the "
-                "list above, or other seasons or episodes of those shows."
+                "list above under any name (including its original-language title), or other seasons, "
+                "parts or episodes of those shows."
             ),
         },
     ]
@@ -151,6 +173,7 @@ def parse_recommendations(content):
 
 def clean_items(items, history_keys):
     """Validate the model's items and drop anything already watched or repeated."""
+    history_keys = set(history_keys)
     cleaned, seen = [], set(history_keys)
     for item in items:
         if not isinstance(item, dict):
@@ -160,7 +183,7 @@ def clean_items(items, history_keys):
         if not title or not reason:
             continue
         key = normalize(title)
-        if not key or key in seen:
+        if not key or key in seen or is_already_watched(title, history_keys):
             continue
         seen.add(key)
         if len(reason) > MAX_REASON_LENGTH:
@@ -202,12 +225,12 @@ def generate_recommendations(user):
             build_messages(titles, ranked_count, user_services(user)), response_format=RESPONSE_SCHEMA
         )
         items = parse_recommendations(content)
-    except openrouter.LLMNotConfigured:
+    except openrouter.LLMNotConfigured as exc:
         logger.warning("recommendations requested but OPENROUTER_API_KEY is not set")
-        raise RecommendationError("Recommendations aren't switched on yet. Please try again later.")
+        raise RecommendationError("Recommendations aren't switched on yet. Please try again later.") from exc
     except (openrouter.LLMError, ValueError) as exc:
         logger.warning("recommendations failed for user=%s: %s", user.pk, exc)
-        raise RecommendationError("We couldn't get recommendations right now. Please try again in a minute.")
+        raise RecommendationError("We couldn't get recommendations right now. Please try again in a minute.") from exc
 
     cleaned = clean_items(items, history_keys(user))
     if len(cleaned) < MIN_RECOMMENDATIONS:

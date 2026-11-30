@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "abtest",
     "library",
     "recommendations",
+    "friends",
 ]
 
 MIDDLEWARE = [
@@ -155,6 +156,12 @@ OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL") or "anthropic/claude-haiku
 OPENROUTER_TIMEOUT_SECONDS = float(os.environ.get("OPENROUTER_TIMEOUT_SECONDS") or 25)
 # Per-user cap on LLM calls in any 24 hours, to protect the course's credits.
 RECOMMENDATIONS_DAILY_LIMIT = int(os.environ.get("RECOMMENDATIONS_DAILY_LIMIT") or 10)
+
+# TMDB (themoviedb.org) for title overviews, cast and posters, cached in the
+# database. A v3 API key or a v4 read access token. Without it, titles show
+# their name only.
+TMDB_API_KEY = os.environ.get("TMDB_API_KEY", "")
+TMDB_TIMEOUT_SECONDS = float(os.environ.get("TMDB_TIMEOUT_SECONDS") or 3)
 
 # Team info for the A/B test page.
 TEAM_NICKNAME = "sparkling-shape"

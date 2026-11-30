@@ -14,5 +14,6 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", include("library.urls")),
     path("", include("recommendations.urls")),
+    path("", include("friends.urls")),
     path("", include("abtest.urls")),
 ]

@@ -52,8 +52,8 @@ def next_pair(user, avoid=None, rng=random):
 
     # Every pair has been compared: re-check the closest-rated pair the user didn't just skip.
     by_rating = sorted(entries, key=lambda entry: entry.rating)
-    neighbours = [pair for pair in zip(by_rating, by_rating[1:]) if key(pair) != skip] or list(
-        zip(by_rating, by_rating[1:])
+    neighbours = [pair for pair in zip(by_rating, by_rating[1:], strict=False) if key(pair) != skip] or list(
+        zip(by_rating, by_rating[1:], strict=False)
     )
     first, second = min(neighbours, key=lambda pair: abs(pair[0].rating - pair[1].rating))
     return _shuffled(first, second, rng)

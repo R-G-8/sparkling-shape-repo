@@ -7,4 +7,5 @@ urlpatterns = [
     path("import/<slug:slug>/", views.service_import, name="service_import"),
     path("rank/", views.rank, name="rank"),
     path("rankings/", views.my_ranking, name="my_ranking"),
+    path("titles/<int:pk>/", views.title_detail, name="title_detail"),
 ]

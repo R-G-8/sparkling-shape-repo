@@ -1,0 +1,14 @@
+# Lint settings, checked in CI on every pull request (ruff check .).
+line-length = 120
+target-version = "py313"
+extend-exclude = [".claude", "staticfiles"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ"]
+ignore = [
+  "E501",   # long lines: let reviewers judge; tests have long literal strings
+  "DJ001",  # blank=True CharFields are fine without null=True (Django's own advice)
+]
+
+[lint.per-file-ignores]
+"*/migrations/*" = ["E", "W", "I", "UP"]

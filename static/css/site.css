@@ -356,6 +356,12 @@ small.form-error { display: block; background: none; padding: 0; font-size: 0.87
 }
 .pair .pick-card:hover { border-color: var(--nw-accent); background: var(--nw-card); color: var(--nw-content); }
 .pick.picked .pick-card { outline: 4px solid var(--nw-focus); border-color: var(--nw-accent); transform: scale(0.98); }
+.pick-column { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.pick-column form { flex: 1; }
+.pair .pick-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.375rem; padding: 0.75rem; }
+.pick-card .poster { width: 100%; max-width: 9rem; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 0.5rem; }
+.pick-card .pick-meta { font-size: 0.8125rem; font-weight: 500; color: var(--nw-secondary); }
+.pick-about { font-size: 0.875rem; text-align: center; }
 .hint { color: var(--nw-secondary); }
 .rank-footer { margin-top: 1rem; color: var(--nw-secondary); }
 
@@ -386,6 +392,28 @@ small.form-error { display: block; background: none; padding: 0; font-size: 0.87
 
 .recs li { margin-bottom: 0.75rem; }
 .recs .reason { display: block; color: var(--nw-secondary); }
+
+/* Title details: poster beside the text on wide screens, above it on phones. */
+.title-detail { display: grid; grid-template-columns: minmax(0, 14rem) 1fr; gap: 1.5rem; align-items: start; }
+.title-detail:not(:has(> .poster)) { grid-template-columns: 1fr; }
+.title-detail .poster { width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 0.75rem; }
+.title-detail h2 { margin-top: 1.25rem; margin-bottom: 0.375rem; }
+.title-detail .facts { padding-inline-start: 1.1rem; }
+@media (max-width: 47.99rem) {
+  .title-detail { grid-template-columns: 1fr; }
+  .title-detail .poster { max-width: 12rem; }
+}
+
+/* People: search results and profiles. */
+.people { list-style: none; padding: 0; }
+.people li { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  padding-block: 0.625rem; margin: 0; border-bottom: 1px solid var(--nw-separator); }
+.people li form { margin: 0; }
+.people li button { margin: 0; }
+.people .meta { display: block; color: var(--nw-secondary); font-size: 0.875rem; }
+.search { display: flex; gap: 0.5rem; align-items: stretch; }
+.search input { margin: 0; }
+.search button { margin: 0; flex: none; }
 
 /* Let the nav wrap on narrow phones instead of overflowing. A wrapped header
    is too tall to pin, so it scrolls away with the page there. */

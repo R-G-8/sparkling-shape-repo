@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}People · numbawatchd{% endblock %}
+{% block content %}
+<h1>People</h1>
+<form method="get" role="search" class="search">
+  <input type="search" name="q" value="{{ query }}" placeholder="Search by username" aria-label="Search by username" autocomplete="off">
+  <button type="submit">Search</button>
+</form>
+{% if query %}
+  <h2>Results for “{{ query }}”</h2>
+  {% if too_short %}
+    <p>Type at least two characters.</p>
+  {% elif results %}
+    <ul class="people">
+      {% for person in results %}
+        <li><a href="{% url 'profile' person.username %}">{{ person.username }}</a>
+          {% include "friends/_follow_button.html" %}</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No one matches that username.</p>
+  {% endif %}
+{% endif %}
+<h2>You follow</h2>
+{% if following %}
+  <ul class="people">
+    {% for person in following %}
+      <li><a href="{% url 'profile' person.username %}">{{ person.username }}</a>
+        {% include "friends/_follow_button.html" %}</li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p>You aren't following anyone yet. Search for a friend's username above.</p>
+{% endif %}
+{% endblock %}

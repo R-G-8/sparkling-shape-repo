@@ -1,0 +1,44 @@
+# Recommendation evaluation set against the real model (recommendations/evals/).
+# Run it from Actions -> "Recommendation evals" -> Run workflow, after changing
+# the prompt or the model. It needs the repository secret OPENROUTER_API_KEY
+# (the course key) and spends a few cents of credit per run, so it is manual,
+# not on every pull request. Unit tests cover the same code with the LLM mocked.
+name: Recommendation evals
+on:
+  workflow_dispatch:
+    inputs:
+      repeat:
+        description: "Run each case this many times"
+        required: false
+        default: "1"
+      model:
+        description: "OpenRouter model (blank = the app's default)"
+        required: false
+        default: ""
+permissions:
+  contents: read
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    env:
+      SECRET_KEY: ci-only-not-secret
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      OPENROUTER_MODEL: ${{ inputs.model }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements.txt
+      - name: Check the secret is set
+        run: '[ -n "$OPENROUTER_API_KEY" ] || { echo "::error::Add the repository secret OPENROUTER_API_KEY first"; exit 1; }'
+      - name: Run the evaluation set
+        env:
+          REPEAT: ${{ inputs.repeat }}
+        run: python manage.py eval_recommendations --repeat "$REPEAT" --json eval-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: eval-results.json
+          if-no-files-found: ignore

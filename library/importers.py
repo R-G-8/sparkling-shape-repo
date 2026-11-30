@@ -161,7 +161,7 @@ def parse_netflix_csv(data, today=None):
     fmt, dates = _pick_date_format(raw_dates, today or date.today())
     if fmt is None:
         # Point at the first row whose date no format can read.
-        for (number, _), raw_date in zip(body, raw_dates):
+        for (number, _), raw_date in zip(body, raw_dates, strict=False):
             if not any(_parses(raw_date, f) for f in DATE_FORMATS):
                 raise CSVImportError(f'Row {number} has a date we can\'t read: "{raw_date[:30]}".')
         raise CSVImportError(
@@ -169,7 +169,7 @@ def parse_netflix_csv(data, today=None):
             "Netflix downloaded it."
         )
 
-    return list(zip(titles, dates))
+    return list(zip(titles, dates, strict=False))
 
 
 def _parses(value, fmt):

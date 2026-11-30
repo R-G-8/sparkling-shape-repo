@@ -85,3 +85,44 @@ class Comparison(models.Model):
 
     def __str__(self):
         return f"{self.winner} > {self.loser}"
+
+
+class TitleDetails(models.Model):
+    """Overview, cast and poster for a Title, cached from TMDB (themoviedb.org).
+
+    One row per Title, shared by every user. A "not found" answer is cached too,
+    so we don't search TMDB again for the same name on every page view. Network
+    errors are never cached: the next view tries again.
+    """
+
+    FOUND = "found"
+    NOT_FOUND = "not_found"
+    STATUS_CHOICES = [(FOUND, "Found"), (NOT_FOUND, "Not found")]
+    MEDIA_CHOICES = [("movie", "Movie"), ("tv", "Series")]
+
+    title = models.OneToOneField(Title, on_delete=models.CASCADE, primary_key=True, related_name="details")
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES)
+    tmdb_id = models.PositiveIntegerField(null=True, blank=True)
+    media_type = models.CharField(max_length=10, choices=MEDIA_CHOICES, blank=True)
+    tmdb_name = models.CharField(max_length=500, blank=True, help_text="The title as TMDB names it.")
+    year = models.PositiveSmallIntegerField(null=True, blank=True)
+    overview = models.TextField(blank=True)
+    poster_path = models.CharField(max_length=200, blank=True)
+    cast = models.JSONField(default=list, blank=True, help_text="Top-billed cast names.")
+    fetched_at = models.DateTimeField()
+
+    class Meta:
+        verbose_name_plural = "title details"
+
+    def __str__(self):
+        return f"{self.title} ({self.get_status_display()})"
+
+    @property
+    def found(self):
+        return self.status == self.FOUND
+
+    @property
+    def poster_url(self):
+        from .tmdb import poster_url  # avoid a models <-> client import cycle
+
+        return poster_url(self.poster_path)
