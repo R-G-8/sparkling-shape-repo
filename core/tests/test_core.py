@@ -5,7 +5,10 @@ from django.core.management import CommandError, call_command
 from django.test import TestCase
 from django.urls import reverse
 
-from library.models import RankedTitle, Title, ViewingActivity
+from core.management.commands.seed import DEMO_PEOPLE
+from friends.models import Follow
+from library.models import Comparison, RankedTitle, Title, ViewingActivity
+from library.ranking import ranked_list
 
 GRADER_ENV = {
     "GRADER_ADMIN_PASSWORD": "test-admin-pw-123",
@@ -28,11 +31,25 @@ class SeedCommandTests(TestCase):
     @mock.patch.dict("os.environ", GRADER_ENV)
     def test_safe_to_run_twice(self):
         call_command("seed", stdout=mock.MagicMock())
+        counts = (Comparison.objects.count(), ViewingActivity.objects.count(), Follow.objects.count())
         call_command("seed", stdout=mock.MagicMock())
-        self.assertEqual(get_user_model().objects.count(), 2)
+        self.assertEqual(get_user_model().objects.count(), 2 + len(DEMO_PEOPLE))
         admin = get_user_model().objects.get(username="admin@example.com")
         self.assertEqual(ViewingActivity.objects.filter(user=admin).count(), 45)
         self.assertEqual(Title.objects.count(), 29)
+        self.assertEqual((Comparison.objects.count(), ViewingActivity.objects.count(), Follow.objects.count()), counts)
+
+    @mock.patch.dict("os.environ", GRADER_ENV)
+    def test_demo_people_have_rankings_and_cannot_log_in(self):
+        call_command("seed", stdout=mock.MagicMock())
+        admin = get_user_model().objects.get(username="admin@example.com")
+        member = get_user_model().objects.get(username="member@example.com")
+        for username in DEMO_PEOPLE:
+            person = get_user_model().objects.get(username=username)
+            self.assertFalse(person.has_usable_password())
+            self.assertGreaterEqual(len(ranked_list(person)), 5)
+            self.assertTrue(Follow.objects.filter(follower=admin, followee=person).exists())
+        self.assertFalse(Follow.objects.filter(follower=member).exists())
 
     @mock.patch.dict("os.environ", GRADER_ENV)
     def test_demo_data_for_admin_only(self):

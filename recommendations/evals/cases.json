@@ -1,0 +1,58 @@
+[
+  {
+    "id": "korean-thrillers",
+    "about": "Ranked fan of Korean survival thrillers",
+    "favourites": ["Squid Game", "All of Us Are Dead", "Kingdom", "Physical: 100", "Sweet Home"],
+    "ranked": true,
+    "must_not_include": ["Ojing-eo geim", "Jigeum Uri Hakgyoneun"]
+  },
+  {
+    "id": "true-crime-docs",
+    "about": "True-crime documentary watcher",
+    "favourites": ["Making a Murderer", "Tiger King", "The Tinder Swindler", "Don't F**k with Cats", "American Murder: The Family Next Door"],
+    "ranked": true,
+    "must_not_include": []
+  },
+  {
+    "id": "sitcoms",
+    "about": "Comfort sitcoms, including shows with US/UK versions",
+    "favourites": ["The Office", "Brooklyn Nine-Nine", "Parks and Recreation", "Schitt's Creek", "The Good Place"],
+    "ranked": true,
+    "must_not_include": ["The Office (US)", "The Office (UK)"]
+  },
+  {
+    "id": "anime",
+    "about": "Action anime",
+    "favourites": ["Attack on Titan", "Demon Slayer: Kimetsu no Yaiba", "Jujutsu Kaisen", "Cyberpunk: Edgerunners", "Castlevania"],
+    "ranked": true,
+    "must_not_include": ["Shingeki no Kyojin", "Kimetsu no Yaiba", "Demon Slayer"]
+  },
+  {
+    "id": "prestige-films",
+    "about": "Award-season films only",
+    "favourites": ["The Irishman", "Roma", "Marriage Story", "All Quiet on the Western Front", "The Power of the Dog"],
+    "ranked": true,
+    "must_not_include": ["Im Westen nichts Neues"]
+  },
+  {
+    "id": "spanish-language",
+    "about": "Spanish-language series known by two names",
+    "favourites": ["Money Heist", "Élite", "Narcos", "The Cable Girls", "Who Killed Sara?"],
+    "ranked": true,
+    "must_not_include": ["La Casa de Papel", "Las chicas del cable", "¿Quién mató a Sara?", "Elite"]
+  },
+  {
+    "id": "long-running-series",
+    "about": "Watched several seasons of long shows; the model is tempted to suggest another season",
+    "favourites": ["Stranger Things", "The Crown", "Ozark", "Bridgerton", "Cobra Kai"],
+    "ranked": true,
+    "must_not_include": []
+  },
+  {
+    "id": "unranked-new-user",
+    "about": "New user who hasn't ranked yet: most-watched titles only",
+    "favourites": ["Wednesday", "The Witcher", "Lupin", "Enola Holmes", "Glass Onion: A Knives Out Mystery"],
+    "ranked": false,
+    "must_not_include": ["Glass Onion"]
+  }
+]

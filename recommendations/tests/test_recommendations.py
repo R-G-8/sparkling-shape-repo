@@ -51,6 +51,17 @@ class ParsingTests(TestCase):
     def test_normalize(self):
         self.assertEqual(normalize("The Irishman"), normalize("irishman"))
         self.assertEqual(normalize("Squid  Game!"), normalize("squid game"))
+        self.assertEqual(normalize("Élite"), normalize("Elite"))  # accents don't matter
+
+    def test_clean_items_drops_other_seasons_of_watched_shows_but_not_sequels(self):
+        items = [
+            {"title": "Squid Game: Season 2", "reason": "More"},
+            {"title": "Dark Season 3", "reason": "More"},
+            {"title": "Dune: Part Two", "reason": "Sequel film"},
+            {"title": "Darkest Hour", "reason": "Different film"},
+        ]
+        cleaned = clean_items(items, {normalize("Squid Game"), normalize("Dark"), normalize("Dune")})
+        self.assertEqual([c["title"] for c in cleaned], ["Dune: Part Two", "Darkest Hour"])
 
     def test_clean_items_drops_watched_duplicates_and_junk(self):
         items = [

@@ -2,13 +2,15 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count, Max
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
+from .details import details_for, details_map
 from .forms import NetflixUploadForm
 from .importers import MAX_UPLOAD_BYTES, CSVImportError, import_viewing_history, parse_netflix_csv
-from .models import RankedTitle
+from .models import RankedTitle, Title, ViewingActivity
 from .ranking import InvalidPick, next_pair, ranked_list, record_pick
 from .services import SERVICES, SERVICES_BY_SLUG
 
@@ -91,7 +93,15 @@ def rank(request):
 
     pair = next_pair(request.user, avoid=avoid)
     picks = request.user.comparisons.count()
-    return render(request, "library/rank.html", {"pair": pair, "picks": picks})
+    cards = []
+    if pair:
+        details = details_map([entry.title for entry in pair])
+        left, right = pair
+        cards = [
+            {"side": "left", "entry": left, "other": right, "details": details[left.title_id]},
+            {"side": "right", "entry": right, "other": left, "details": details[right.title_id]},
+        ]
+    return render(request, "library/rank.html", {"pair": pair, "cards": cards, "picks": picks})
 
 
 @login_required
@@ -99,3 +109,17 @@ def my_ranking(request):
     ranked = list(ranked_list(request.user))
     unranked = RankedTitle.objects.filter(user=request.user, wins=0, losses=0).count()
     return render(request, "library/ranking.html", {"ranked": ranked, "unranked": unranked})
+
+
+@login_required
+def title_detail(request, pk):
+    title = get_object_or_404(Title, pk=pk)
+    mine = RankedTitle.objects.filter(user=request.user, title=title).first()
+    watched = ViewingActivity.objects.filter(user=request.user, title=title).aggregate(
+        times=Count("id"), last=Max("watched_on")
+    )
+    return render(
+        request,
+        "library/title_detail.html",
+        {"title": title, "details": details_for(title), "mine": mine, "watched": watched},
+    )

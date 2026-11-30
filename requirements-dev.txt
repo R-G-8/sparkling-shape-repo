@@ -1,0 +1,4 @@
+# Development and CI tools (not installed on Render).
+-r requirements.txt
+ruff==0.17.6
+playwright==1.65.2

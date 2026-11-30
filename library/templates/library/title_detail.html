@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ title.name }} · numbawatchd{% endblock %}
+{% block content %}
+<article class="title-detail">
+  {% if details.poster_url %}
+    <img src="{{ details.poster_url }}" alt="Poster for {{ details.tmdb_name|default:title.name }}" class="poster" width="342" height="513">
+  {% endif %}
+  <div>
+    <h1>{{ title.name }}</h1>
+    {% if details %}
+      <p class="lede">{% if details.year %}{{ details.year }} · {% endif %}{{ details.get_media_type_display }}{% if details.tmdb_name and details.tmdb_name != title.name %} · {{ details.tmdb_name }}{% endif %}</p>
+      {% if details.overview %}<p>{{ details.overview }}</p>{% endif %}
+      {% if details.cast %}
+        <h2>Cast</h2>
+        <p class="cast">{{ details.cast|join:", " }}</p>
+      {% endif %}
+    {% else %}
+      <p class="lede">We don't have details for this title right now.</p>
+    {% endif %}
+    {% if mine or watched.times %}
+      <h2>You</h2>
+      <ul class="facts">
+        {% if watched.times %}<li>Watched {{ watched.times }} time{{ watched.times|pluralize }}, last on {{ watched.last|date:"j M Y" }}</li>{% endif %}
+        {% if mine.comparisons %}<li>Picked {{ mine.wins }} time{{ mine.wins|pluralize }}, passed over {{ mine.losses }} time{{ mine.losses|pluralize }}</li>
+        {% elif mine %}<li>Not ranked yet</li>{% endif %}
+      </ul>
+    {% endif %}
+    <div class="actions">
+      {% if mine %}<a href="{% url 'rank' %}" role="button">Keep ranking</a>{% endif %}
+      <a href="{% url 'my_ranking' %}" role="button" class="secondary outline">My ranking</a>
+    </div>
+  </div>
+</article>
+{% if details %}<p><small>Details and poster from <a href="https://www.themoviedb.org/{% if details.media_type == 'tv' %}tv{% else %}movie{% endif %}/{{ details.tmdb_id }}" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</small></p>{% endif %}
+{% endblock %}

@@ -1,9 +1,28 @@
+# Runs on every pull request and every push to main. Three jobs:
+#   lint - ruff check
+#   test - Django checks, missing migrations, the unit and integration tests on Postgres
+#   e2e  - the browser tests (e2e/) in Chromium with Playwright, against Postgres
+# "Promote to production" (promote.yml) only promotes a commit whose `test` job passed.
+# To block merging on failure, make lint, test and e2e required status checks for
+# `main` (Settings -> Branches -> branch protection, or a ruleset).
 name: CI
 on:
   pull_request:
   push:
     branches: [main]
+permissions:
+  contents: read
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install ruff==0.17.6
+      - run: ruff check . --output-format=github
+
   test:
     runs-on: ubuntu-latest
     services:
@@ -26,4 +45,28 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
-      - run: python manage.py test
+      - run: python manage.py test --exclude-tag e2e
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SECRET_KEY: ci-only-not-secret
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/test
+      E2E: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python manage.py test --tag e2e

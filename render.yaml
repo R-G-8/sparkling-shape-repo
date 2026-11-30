@@ -23,6 +23,8 @@ services:
         sync: false
       - key: OPENROUTER_API_KEY
         sync: false   # paste the course OpenRouter key in the Render dashboard
+      - key: TMDB_API_KEY
+        sync: false   # themoviedb.org API key or read access token
 
   - type: web
     name: numbawatchd
@@ -44,4 +46,6 @@ services:
       - key: GRADER_MEMBER_PASSWORD
         sync: false
       - key: OPENROUTER_API_KEY
+        sync: false
+      - key: TMDB_API_KEY
         sync: false

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ person.username }} · numbawatchd{% endblock %}
+{% block content %}
+<h1>{{ person.username }}</h1>
+<p class="lede">{{ followers }} follower{{ followers|pluralize }} · following {{ following_count }}</p>
+{% if is_me %}
+  <p>This is you. Friends see your top-ranked titles here.</p>
+{% else %}
+  {% include "friends/_follow_button.html" %}
+{% endif %}
+<h2>Top-ranked titles</h2>
+{% if top %}
+  <ol class="ranked-list" role="list">
+    {% for entry in top %}
+      <li><a class="ranked-title" href="{% url 'title_detail' entry.title_id %}">{{ entry.title.name }}</a>
+        <small class="record" title="Times picked over another title, and times another was picked over it">{{ entry.wins }}–{{ entry.losses }}</small></li>
+    {% endfor %}
+  </ol>
+{% else %}
+  <p>{% if is_me %}You haven't{% else %}{{ person.username }} hasn't{% endif %} ranked anything yet.</p>
+{% endif %}
+<p><a href="{% url 'people' %}">Find more people</a></p>
+{% endblock %}
