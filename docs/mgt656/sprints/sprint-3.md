@@ -76,7 +76,7 @@ deletes after 30 days, well before the A/B run
 - **CI: lint, tests, browser tests.** `.github/workflows/ci.yml` now has three
   jobs on every pull request: `lint` (ruff), `test` (checks, missing
   migrations, unit and integration tests on Postgres) and `e2e` (Playwright
-  in Chromium against Postgres).
+  in Chromium against Postgres). All three are required checks on `main`.
 - 126 automated tests, up from 79: 123 unit and integration tests and 3
   browser tests. All pass on Postgres and SQLite.
 
@@ -140,7 +140,7 @@ times in a row to check they are stable.
   case or two.
 - Before the A/B run: delete our own test visits from production's `Visitor`
   table, and check `/e1531ff/stats` reads zero.
-- Make `lint`, `test` and `e2e` required checks on `main` (needs a repo
-  admin).
+- Done at the end of the sprint: `lint`, `test` and `e2e` are now required
+  checks on `main`, so a failing pull request can't merge.
 - Run the evaluation set with the course key after any prompt or model
   change, and record the pass rate in the pull request.

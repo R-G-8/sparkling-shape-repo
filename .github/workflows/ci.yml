@@ -3,8 +3,9 @@
 #   test - Django checks, missing migrations, the unit and integration tests on Postgres
 #   e2e  - the browser tests (e2e/) in Chromium with Playwright, against Postgres
 # "Promote to production" (promote.yml) only promotes a commit whose `test` job passed.
-# To block merging on failure, make lint, test and e2e required status checks for
-# `main` (Settings -> Branches -> branch protection, or a ruleset).
+# lint, test and e2e are required status checks on `main` (Settings -> Branches),
+# so a pull request can't merge until all three pass. Renaming a job breaks that
+# rule: update the branch protection rule at the same time.
 name: CI
 on:
   pull_request:
