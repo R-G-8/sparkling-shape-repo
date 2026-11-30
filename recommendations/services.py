@@ -64,17 +64,27 @@ class RecommendationError(Exception):
     """Shown to the user as-is, so keep messages friendly."""
 
 
+# "The Diplomat: Season 2" is the same show as "The Diplomat". Only TV season
+# words count: "Dune: Part Two" and "Kill Bill: Vol. 1" are separate films.
+_SEASON_SUFFIX_RE = re.compile(
+    r"\s*:\s*(?:the\s+)?(?:complete\s+)?(?:season|series|limited series|miniseries|mini-series)\b[^:]*$",
+    re.IGNORECASE,
+)
+
+
 def normalize(title):
-    """Loose key for matching titles: case, accents, punctuation and a leading "the" don't matter."""
+    """Loose key for matching titles: case, accents, punctuation, a leading "the" and a
+    trailing season ("…: Season 2") don't matter."""
+    title = _SEASON_SUFFIX_RE.sub("", title)
     folded = unicodedata.normalize("NFKD", title.casefold())
     folded = "".join(char for char in folded if not unicodedata.combining(char))
     key = re.sub(r"[^0-9a-z]+", " ", folded).strip()
     return re.sub(r"^the ", "", key)
 
 
-# What may follow a watched show's name in a title that is really the same show:
-# "Stranger Things: Season 4", "Dark Season 2". Not "Part" or "Vol.": "Dune: Part
-# Two" and "Kill Bill: Vol. 2" are new films worth recommending.
+# normalize() already drops "…: Season 2". This also catches seasons written
+# without a colon or in other languages: "Dark Season 2", "Élite Temporada 3".
+# Not "Part" or "Vol.": "Dune: Part Two" and "Kill Bill: Vol. 2" are new films.
 _MORE_OF_THE_SAME = re.compile(
     r"^(?:season|series|temporada|staffel|saison)s?\s+"
     r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b"
@@ -83,7 +93,7 @@ _MORE_OF_THE_SAME = re.compile(
 
 
 def is_already_watched(title, history):
-    """True if `title` is in `history` (a set of normalized keys), or a season or part of one of them."""
+    """True if `title` is in `history` (a set of normalized keys), or a season of one of them."""
     key = normalize(title)
     if key in history:
         return True

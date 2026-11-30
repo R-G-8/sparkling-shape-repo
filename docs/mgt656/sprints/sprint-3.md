@@ -9,11 +9,12 @@ on every pull request.
 
 ## What shipped
 
-Everything below shipped in pull request
-[#24](https://github.com/R-G-8/sparkling-shape-repo/pull/24), which closes
-[#5](https://github.com/R-G-8/sparkling-shape-repo/issues/5),
-[#6](https://github.com/R-G-8/sparkling-shape-repo/issues/6) and
-[#7](https://github.com/R-G-8/sparkling-shape-repo/issues/7).
+Two pull requests: [#23](https://github.com/R-G-8/sparkling-shape-repo/pull/23)
+closes [#6](https://github.com/R-G-8/sparkling-shape-repo/issues/6), and
+[#24](https://github.com/R-G-8/sparkling-shape-repo/pull/24) closes
+[#5](https://github.com/R-G-8/sparkling-shape-repo/issues/5) and
+[#7](https://github.com/R-G-8/sparkling-shape-repo/issues/7) and adds the
+evaluation set and the CI work.
 
 - **See details about a title**
   ([#5](https://github.com/R-G-8/sparkling-shape-repo/issues/5)). Each title
@@ -34,11 +35,17 @@ Everything below shipped in pull request
   (`demo-ava` … `demo-dev`) with their own rankings, so there is someone to
   find; they have no password, and the admin grader follows them.
 - **AI recommendations, finished**
-  ([#6](https://github.com/R-G-8/sparkling-shape-repo/issues/6)). Two fixes
+  ([#6](https://github.com/R-G-8/sparkling-shape-repo/issues/6),
+  [#23](https://github.com/R-G-8/sparkling-shape-repo/pull/23)). We tried it
+  on staging with the course OpenRouter key as the admin grader: 10
+  recommendations, each with a one-line reason, none from the watch history.
+  The real run listed both "The Diplomat" and "The Diplomat: Season 2", so
+  a trailing season ("…: Season 2") no longer makes a different title.
+  [#24](https://github.com/R-G-8/sparkling-shape-repo/pull/24) adds two fixes
   from the evaluation set (below): accented titles now match ("Élite" and
-  "Elite" are the same show), and another season of a show you watched
-  ("Stranger Things: Season 4") counts as already watched. Sequels such as
-  "Dune: Part Two" still count as new. The prompt now also asks the model not
+  "Elite"), and seasons written without a colon or in another language
+  ("Dark Season 3", "Élite Temporada 3") count as watched too. Sequels such
+  as "Dune: Part Two" still count as new. The prompt also asks the model not
   to return a watched title under its original-language name.
 - **Evaluation set for the recommendation prompt.** Eight made-up tastes
   (`recommendations/evals/cases.json`), from Korean thrillers to a new user
@@ -53,7 +60,7 @@ Everything below shipped in pull request
   jobs on every pull request: `lint` (ruff), `test` (checks, missing
   migrations, unit and integration tests on Postgres) and `e2e` (Playwright
   in Chromium against Postgres).
-- 124 automated tests, up from 79: 121 unit and integration tests and 3
+- 126 automated tests, up from 79: 123 unit and integration tests and 3
   browser tests. All pass on Postgres and SQLite.
 
 ## What works on staging now
@@ -68,7 +75,7 @@ Staging: https://numbawatchd-staging.onrender.com
 - [`/rankings/`](https://numbawatchd-staging.onrender.com/rankings/): every
   title links to its details
 - [`/recommendations/`](https://numbawatchd-staging.onrender.com/recommendations/)
-  with the course OpenRouter key
+  with the course OpenRouter key (tried as the admin grader)
 - Still working: import, A/B page
   ([`/e1531ff`](https://numbawatchd-staging.onrender.com/e1531ff),
   [`/e1531ff/stats`](https://numbawatchd-staging.onrender.com/e1531ff/stats)),
@@ -94,7 +101,9 @@ film. Checking the rule against real titles before committing caught it, so
 we kept only season words and added a test for both sides. Lesson: asking
 the agent for cases meant to break the feature found more than asking it to
 test the code it had just written, but its fixes still need checking for
-what they break.
+what they break. The real-key run on staging
+([#23](https://github.com/R-G-8/sparkling-shape-repo/pull/23)) made the same
+point: "The Diplomat" listed twice was a case none of our examples had.
 
 A smaller one: the first browser test failed because it pressed the arrow key
 before the ranking page's deferred script had loaded. The fix was to wait for
