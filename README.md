@@ -18,7 +18,7 @@ python manage.py runserver
 ```
 
 Without `DATABASE_URL`, local development uses SQLite. Staging and production
-use Postgres (Neon).
+each use their own Postgres database in our Neon project.
 
 ## Tests
 
@@ -52,14 +52,14 @@ grounded in Apple's Human Interface Guidelines. The review behind it is in
 (vendored in `.claude/skills/apple-design`) reviews and improves screens. Run
 it as `/apple-design`, or just ask for a design review.
 
-## Deploy (Render + Postgres)
+## Deploy (Render + Neon)
 
 | | Staging | Production |
 |---|---|---|
 | Render service | `numbawatchd-staging` | `numbawatchd` |
 | URL | https://numbawatchd-staging.onrender.com | https://numbawatchd.onrender.com |
 | Deploys | every merge to `main` | the `production` branch, moved by **Promote to production** |
-| Database | Neon (staging database) | its own database: free Render Postgres for now, moving to Neon (see below) |
+| Database | Neon, staging's database | Neon, `numbawatchd_production` (a separate database in the same project) |
 
 `render.yaml` defines both services. `build.sh` installs, collects static
 files, migrates, and seeds on every deploy. Set these in Render for each
@@ -82,10 +82,11 @@ rewrites `production`.
 
 ### Setting up production (once)
 
-1. **Database:** production needs its own database. For now it's a free Render
-   Postgres: in Render, **New → Postgres**, name `numbawatchd-production-db`,
-   the same region as the web service, Free plan. Copy its **Internal
-   Database URL**.
+1. **Database:** production needs its own database. In the Neon console, open
+   our project, choose **Databases → New database**, and name it
+   `numbawatchd_production`. Under **Connect**, pick that database, turn
+   pooling off, and copy the connection string (keep `?sslmode=require`).
+   Paste it only into Render, never into the repo.
 2. **GitHub:** run **Promote to production** once; that creates the
    `production` branch.
 3. **Render:** if staging was created from this Blueprint, sync the Blueprint
@@ -96,18 +97,3 @@ rewrites `production`.
    `SECRET_KEY` (generate), `DATABASE_URL` (from step 1),
    `GRADER_ADMIN_PASSWORD`, `GRADER_MEMBER_PASSWORD`, `OPENROUTER_API_KEY`.
 4. Open `/healthz`, `/login`, and `/e1531ff` on the production URL.
-
-### Moving production's database to Neon (before Sprint 4)
-
-Render deletes free Postgres databases after 30 days, so production moves to a
-second database in the Neon project staging uses:
-
-1. In the Neon console, open staging's project, choose **Databases → New
-   database**, name it `numbawatchd_production`, and copy its connection string.
-2. In Render, set `DATABASE_URL` on `numbawatchd` to that string and redeploy.
-   `build.sh` creates the tables and grader accounts in the new database.
-3. Check `/healthz` and `/login`, then delete `numbawatchd-production-db` in
-   Render.
-
-Nothing needs copying across: production only holds the seeded accounts and
-our own test visits, which must be deleted before the A/B run anyway.
