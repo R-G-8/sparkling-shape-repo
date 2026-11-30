@@ -63,8 +63,18 @@ class RecommendationError(Exception):
     """Shown to the user as-is, so keep messages friendly."""
 
 
+# "The Diplomat: Season 2" is the same show as "The Diplomat". Only TV season
+# words count: "Dune: Part Two" and "Kill Bill: Vol. 1" are separate films.
+_SEASON_SUFFIX_RE = re.compile(
+    r"\s*:\s*(?:the\s+)?(?:complete\s+)?(?:season|series|limited series|miniseries|mini-series)\b[^:]*$",
+    re.IGNORECASE,
+)
+
+
 def normalize(title):
-    """Loose key for matching titles: case, punctuation and a leading "the" don't matter."""
+    """Loose key for matching titles: case, punctuation, a leading "the" and a
+    trailing season ("…: Season 2") don't matter."""
+    title = _SEASON_SUFFIX_RE.sub("", title)
     key = re.sub(r"[^0-9a-z]+", " ", title.casefold()).strip()
     return re.sub(r"^the ", "", key)
 
