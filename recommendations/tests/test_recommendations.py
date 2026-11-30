@@ -52,6 +52,26 @@ class ParsingTests(TestCase):
         self.assertEqual(normalize("The Irishman"), normalize("irishman"))
         self.assertEqual(normalize("Squid  Game!"), normalize("squid game"))
 
+    def test_normalize_treats_seasons_as_the_show(self):
+        # Seen on staging with a real key: "The Diplomat" and "The Diplomat: Season 2" both listed.
+        for season in ["The Diplomat: Season 2", "The Diplomat: Limited Series", "The Diplomat: The Complete Series"]:
+            self.assertEqual(normalize(season), normalize("The Diplomat"), season)
+        # Films with parts or volumes stay separate titles.
+        self.assertNotEqual(normalize("Dune: Part Two"), normalize("Dune"))
+        self.assertNotEqual(normalize("Kill Bill: Vol. 2"), normalize("Kill Bill"))
+        # A colon that isn't a season keeps the whole title.
+        self.assertNotEqual(normalize("Arcane: League of Legends"), normalize("Arcane"))
+
+    def test_clean_items_drops_other_seasons_of_watched_and_listed_shows(self):
+        items = [
+            {"title": "Squid Game: Season 2", "reason": "More of a show you watched"},
+            {"title": "The Diplomat", "year": 2023, "kind": "series", "reason": "Political thriller."},
+            {"title": "The Diplomat: Season 2", "year": 2024, "kind": "series", "reason": "Same show again."},
+            {"title": "Dune: Part Two", "year": 2024, "kind": "movie", "reason": "Epic sci-fi."},
+        ]
+        cleaned = clean_items(items, {normalize("Squid Game"), normalize("Dune")})
+        self.assertEqual([c["title"] for c in cleaned], ["The Diplomat", "Dune: Part Two"])
+
     def test_clean_items_drops_watched_duplicates_and_junk(self):
         items = [
             {"title": "Squid Game", "reason": "Watched already"},
