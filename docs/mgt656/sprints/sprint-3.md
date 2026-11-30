@@ -9,13 +9,30 @@ on every pull request.
 
 ## What shipped
 
-Two pull requests: [#23](https://github.com/R-G-8/sparkling-shape-repo/pull/23)
-closes [#6](https://github.com/R-G-8/sparkling-shape-repo/issues/6), and
+Three pull requests:
+[#22](https://github.com/R-G-8/sparkling-shape-repo/pull/22) closes
+[#19](https://github.com/R-G-8/sparkling-shape-repo/issues/19),
+[#23](https://github.com/R-G-8/sparkling-shape-repo/pull/23) closes
+[#6](https://github.com/R-G-8/sparkling-shape-repo/issues/6), and
 [#24](https://github.com/R-G-8/sparkling-shape-repo/pull/24) closes
 [#5](https://github.com/R-G-8/sparkling-shape-repo/issues/5) and
 [#7](https://github.com/R-G-8/sparkling-shape-repo/issues/7) and adds the
 evaluation set and the CI work.
 
+We also acted on Kyle's Sprint 2 feedback. A teammate reviewed
+[#17](https://github.com/R-G-8/sparkling-shape-repo/pull/17), which had merged
+without a review before the Sprint 2 deadline. We tried the AI with the real
+key on staging ([#23](https://github.com/R-G-8/sparkling-shape-repo/pull/23)).
+And we moved production's database off the free Render Postgres, which Render
+deletes after 30 days, well before the A/B run
+([#22](https://github.com/R-G-8/sparkling-shape-repo/pull/22)).
+
+- **Production database on Neon**
+  ([#19](https://github.com/R-G-8/sparkling-shape-repo/issues/19)).
+  Production now has its own database, `numbawatchd_production`, in our Neon
+  project, separate from staging's. We changed `DATABASE_URL` on Render and
+  redeployed; `build.sh` created the tables and grader accounts. No data had
+  to move.
 - **See details about a title**
   ([#5](https://github.com/R-G-8/sparkling-shape-repo/issues/5)). Each title
   now has a page (`/titles/<id>/`) with its poster, year, overview and
