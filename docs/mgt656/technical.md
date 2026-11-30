@@ -27,7 +27,11 @@
   a friendly message. The API key stays on the server. The evaluation set
   (`recommendations/evals/`) runs eight made-up tastes through the production
   prompt and scores each reply with seven deterministic checks; it fails
-  below an 80% pass rate. Files: `recommendations/openrouter.py`,
+  below an 80% pass rate. The first run with the course key passed 6/8 (75%):
+  reasons named genres instead of the user's titles, because the prompt asked
+  them to name "what the user liked". After the prompt asked for a title by
+  name, it passed 14/16 (88%, each case twice) on
+  `anthropic/claude-haiku-4.5`. Files: `recommendations/openrouter.py`,
   `recommendations/services.py`, `recommendations/evals/`,
   `recommendations/tests/`. To see it: `/recommendations/` with
   `OPENROUTER_API_KEY` set; `python manage.py eval_recommendations`, or
