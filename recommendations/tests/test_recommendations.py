@@ -15,6 +15,7 @@ from recommendations import openrouter
 from recommendations.models import Recommendation, RecommendationSet
 from recommendations.services import (
     RecommendationError,
+    build_messages,
     clean_items,
     generate_recommendations,
     normalize,
@@ -47,6 +48,11 @@ class ParsingTests(TestCase):
         for content in ["Sorry, I can't help", "{not json}", json.dumps({"recs": []})]:
             with self.assertRaises(ValueError):
                 parse_recommendations(content)
+
+    def test_prompt_asks_reasons_to_name_a_favourite_by_title(self):
+        # Eval run 1: "names what the user liked" let the model name genres, not titles.
+        system = build_messages(["Squid Game", "Kingdom"], 2, ["Netflix"])[0]["content"]
+        self.assertIn("names, by its title, one of the user's titles", system)
 
     def test_normalize(self):
         self.assertEqual(normalize("The Irishman"), normalize("irishman"))

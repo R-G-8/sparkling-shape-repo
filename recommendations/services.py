@@ -140,8 +140,9 @@ def build_messages(titles, ranked_count, services):
             "role": "system",
             "content": (
                 "You recommend films and TV series. Reply with JSON only, matching the schema. "
-                "Each reason is one short sentence (under 20 words) that names what the user "
-                "liked and why this title fits."
+                "Each reason is one short sentence (under 20 words) that names, by its title, "
+                "one of the user's titles listed below, and says why this recommendation fits "
+                "that taste (e.g. \"Same slow-burn dread as Dark.\")."
             ),
         },
         {
