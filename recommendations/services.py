@@ -66,6 +66,10 @@ class RecommendationError(Exception):
 
 # "The Diplomat: Season 2" is the same show as "The Diplomat". Only TV season
 # words count: "Dune: Part Two" and "Kill Bill: Vol. 1" are separate films.
+# Combining accents used by Latin, Greek and Cyrillic (é, ñ, ü). Other scripts'
+# marks, like Japanese voicing marks, are part of the word and must stay.
+_LATIN_ACCENT = re.compile(r"[̀-ͯ]")
+
 _SEASON_SUFFIX_RE = re.compile(
     r"\s*:\s*(?:the\s+)?(?:complete\s+)?(?:season|series|limited series|miniseries|mini-series)\b[^:]*$",
     re.IGNORECASE,
@@ -76,9 +80,13 @@ def normalize(title):
     """Loose key for matching titles: case, accents, punctuation, a leading "the" and a
     trailing season ("…: Season 2") don't matter."""
     title = _SEASON_SUFFIX_RE.sub("", title)
+    # Strip Latin-style accents only ("Élite" -> "elite"), then recompose, so
+    # other scripts keep their marks: "ガ" and "カ" stay different (#28).
     folded = unicodedata.normalize("NFKD", title.casefold())
-    folded = "".join(char for char in folded if not unicodedata.combining(char))
-    key = re.sub(r"[^0-9a-z]+", " ", folded).strip()
+    folded = "".join(char for char in folded if not _LATIN_ACCENT.match(char))
+    folded = unicodedata.normalize("NFKC", folded)
+    # Letters, digits and marks in any script count; everything else separates words.
+    key = " ".join("".join(c if unicodedata.category(c)[0] in "LNM" else " " for c in folded).split())
     return re.sub(r"^the ", "", key)
 
 

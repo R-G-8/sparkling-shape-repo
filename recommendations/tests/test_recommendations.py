@@ -59,6 +59,27 @@ class ParsingTests(TestCase):
         self.assertEqual(normalize("Squid  Game!"), normalize("squid game"))
         self.assertEqual(normalize("Élite"), normalize("Elite"))  # accents don't matter
 
+    def test_normalize_keeps_non_latin_titles(self):
+        # #28: these used to normalize to "", so every such recommendation was dropped.
+        for title in ["오징어 게임", "進撃の巨人", "Слово пацана", "दिल्ली क्राइम"]:
+            self.assertTrue(normalize(title), title)
+        self.assertEqual(normalize("오징어  게임!"), normalize("오징어 게임"))
+        self.assertEqual(normalize("СЛОВО ПАЦАНА"), normalize("Слово пацана"))  # case doesn't matter
+        # Different titles stay different, including Japanese voiced kana (ガ vs カ).
+        self.assertNotEqual(normalize("進撃の巨人"), normalize("鬼滅の刃"))
+        self.assertNotEqual(normalize("ガンダム"), normalize("カンタム"))
+
+    def test_clean_items_keeps_non_latin_titles_and_filters_watched_ones(self):
+        items = [
+            {"title": "오징어 게임", "reason": "Watched already"},
+            {"title": "킹덤", "reason": "Korean period zombies."},
+            {"title": "킹덤!", "reason": "Duplicate"},
+            {"title": "進撃の巨人", "reason": "Dark anime."},
+            {"title": "Dark", "reason": "German time travel."},
+        ]
+        cleaned = clean_items(items, {normalize("오징어 게임")})
+        self.assertEqual([c["title"] for c in cleaned], ["킹덤", "進撃の巨人", "Dark"])
+
     def test_clean_items_drops_other_seasons_of_watched_shows_but_not_sequels(self):
         items = [
             {"title": "Squid Game: Season 2", "reason": "More"},
