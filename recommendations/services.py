@@ -21,7 +21,7 @@ from django.utils import timezone
 from library.models import RankedTitle, ViewingActivity
 
 from . import openrouter
-from .models import Recommendation, RecommendationSet
+from .models import Recommendation, RecommendationAttempt, RecommendationSet
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +66,10 @@ class RecommendationError(Exception):
 
 # "The Diplomat: Season 2" is the same show as "The Diplomat". Only TV season
 # words count: "Dune: Part Two" and "Kill Bill: Vol. 1" are separate films.
+# Combining accents used by Latin, Greek and Cyrillic (é, ñ, ü). Other scripts'
+# marks, like Japanese voicing marks, are part of the word and must stay.
+_LATIN_ACCENT = re.compile(r"[̀-ͯ]")
+
 _SEASON_SUFFIX_RE = re.compile(
     r"\s*:\s*(?:the\s+)?(?:complete\s+)?(?:season|series|limited series|miniseries|mini-series)\b[^:]*$",
     re.IGNORECASE,
@@ -76,9 +80,13 @@ def normalize(title):
     """Loose key for matching titles: case, accents, punctuation, a leading "the" and a
     trailing season ("…: Season 2") don't matter."""
     title = _SEASON_SUFFIX_RE.sub("", title)
+    # Strip Latin-style accents only ("Élite" -> "elite"), then recompose, so
+    # other scripts keep their marks: "ガ" and "カ" stay different (#28).
     folded = unicodedata.normalize("NFKD", title.casefold())
-    folded = "".join(char for char in folded if not unicodedata.combining(char))
-    key = re.sub(r"[^0-9a-z]+", " ", folded).strip()
+    folded = "".join(char for char in folded if not _LATIN_ACCENT.match(char))
+    folded = unicodedata.normalize("NFKC", folded)
+    # Letters, digits and marks in any script count; everything else separates words.
+    key = " ".join("".join(c if unicodedata.category(c)[0] in "LNM" else " " for c in folded).split())
     return re.sub(r"^the ", "", key)
 
 
@@ -206,7 +214,7 @@ def history_keys(user):
 
 def calls_today(user):
     since = timezone.now() - timedelta(days=1)
-    return RecommendationSet.objects.filter(user=user, created_at__gte=since).count()
+    return RecommendationAttempt.objects.filter(user=user, created_at__gte=since).count()
 
 
 def generate_recommendations(user):
@@ -215,12 +223,18 @@ def generate_recommendations(user):
     if not titles:
         raise RecommendationError("Import your watch history first, so we know what you like.")
 
+    if not settings.OPENROUTER_API_KEY:
+        logger.warning("recommendations requested but OPENROUTER_API_KEY is not set")
+        raise RecommendationError("Recommendations aren't switched on yet. Please try again later.")
+
     limit = settings.RECOMMENDATIONS_DAILY_LIMIT
     if calls_today(user) >= limit:
         raise RecommendationError(
             f"You've asked for recommendations {limit} times in the last 24 hours. Try again tomorrow."
         )
 
+    # Record the attempt before calling, so a failed call still counts toward the limit.
+    attempt = RecommendationAttempt.objects.create(user=user)
     try:
         content, model = openrouter.chat_completion(
             build_messages(titles, ranked_count, user_services(user)), response_format=RESPONSE_SCHEMA
@@ -243,4 +257,6 @@ def generate_recommendations(user):
         Recommendation.objects.bulk_create(
             [Recommendation(recommendation_set=rec_set, position=i, **item) for i, item in enumerate(cleaned, 1)]
         )
+        attempt.succeeded = True
+        attempt.save(update_fields=["succeeded"])
     return rec_set

@@ -20,11 +20,12 @@
 - **Structured LLM output that drives app behaviour, with an evaluation
   set:** the recommendations page asks OpenRouter for JSON that follows a
   schema (`RESPONSE_SCHEMA`). Before saving, the server checks every item: it
-  drops titles already in the user's history (accents, punctuation and other
-  seasons of a watched show included), drops duplicates, cuts reasons to one
-  line, and needs at least five usable items. Each user gets a set number of
-  LLM calls per day (`RECOMMENDATIONS_DAILY_LIMIT`), and every failure shows
-  a friendly message. The API key stays on the server. The evaluation set
+  drops titles already in the user's history (accents, punctuation, titles in
+  any script, and other seasons of a watched show included), drops duplicates,
+  cuts reasons to one line, and needs at least five usable items. Each user
+  gets a set number of LLM calls per day (`RECOMMENDATIONS_DAILY_LIMIT`); every
+  call counts, including failed ones (`RecommendationAttempt`), and every
+  failure shows a friendly message. The API key stays on the server. The evaluation set
   (`recommendations/evals/`) runs eight made-up tastes through the production
   prompt and scores each reply with seven deterministic checks; it fails
   below an 80% pass rate. The first run with the course key passed 6/8 (75%):
