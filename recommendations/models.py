@@ -33,3 +33,24 @@ class Recommendation(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class RecommendationAttempt(models.Model):
+    """One call to OpenRouter for a user's recommendations, whether it worked or not.
+
+    The daily limit counts these rather than saved sets, so failed calls, which
+    can still cost credits, use up the allowance too (#29).
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="recommendation_attempts"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    succeeded = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["user", "-created_at"])]
+
+    def __str__(self):
+        return f"{'Succeeded' if self.succeeded else 'Failed'} attempt by {self.user} at {self.created_at:%Y-%m-%d %H:%M}"

@@ -1,18 +1,19 @@
 import io
 import json
 import urllib.error
-from datetime import date
+from datetime import date, timedelta
 from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from library.importers import import_viewing_history
 from library.models import RankedTitle
 from library.ranking import record_pick
 from recommendations import openrouter
-from recommendations.models import Recommendation, RecommendationSet
+from recommendations.models import Recommendation, RecommendationAttempt, RecommendationSet
 from recommendations.services import (
     RecommendationError,
     build_messages,
@@ -178,6 +179,51 @@ class GenerateTests(TestCase):
             generate_recommendations(self.user)
         self.assertIn("3 times", str(ctx.exception))
         self.assertEqual(chat.call_count, 3)
+        self.assertEqual(RecommendationAttempt.objects.filter(user=self.user, succeeded=True).count(), 3)
+
+    @mock.patch("recommendations.services.openrouter.chat_completion")
+    def test_failed_calls_count_toward_the_daily_limit(self, chat):
+        # #29: failures used to be free, so repeated clicks could spend credits without limit.
+        failures = [
+            openrouter.LLMError("HTTP 502"),  # the call failed
+            ("not json at all", "m"),  # the model answered, but not in our format
+            llm_reply(NEW_TITLES[:2]),  # valid, but too few usable items
+        ]
+        for failure in failures:
+            if isinstance(failure, Exception):
+                chat.side_effect, chat.return_value = failure, None
+            else:
+                chat.side_effect, chat.return_value = None, failure
+            with self.assertRaises(RecommendationError):
+                generate_recommendations(self.user)
+        with self.assertRaises(RecommendationError) as ctx:
+            generate_recommendations(self.user)
+        self.assertIn("3 times", str(ctx.exception))
+        self.assertEqual(chat.call_count, 3)  # the fourth request never reached OpenRouter
+        self.assertEqual(RecommendationAttempt.objects.filter(user=self.user, succeeded=False).count(), 3)
+        self.assertEqual(RecommendationSet.objects.count(), 0)
+
+    @mock.patch("recommendations.services.openrouter.chat_completion")
+    def test_attempts_older_than_a_day_dont_count(self, chat):
+        for _ in range(3):
+            RecommendationAttempt.objects.create(user=self.user)
+        RecommendationAttempt.objects.update(created_at=timezone.now() - timedelta(days=1, minutes=1))
+        chat.return_value = llm_reply(NEW_TITLES)
+        generate_recommendations(self.user)
+        self.assertEqual(chat.call_count, 1)
+
+    @override_settings(OPENROUTER_API_KEY="")
+    @mock.patch("recommendations.services.openrouter.chat_completion")
+    def test_requests_stopped_before_a_call_dont_count(self, chat):
+        for _ in range(5):
+            with self.assertRaises(RecommendationError) as ctx:
+                generate_recommendations(self.user)
+            self.assertIn("switched on yet", str(ctx.exception))
+        empty = get_user_model().objects.create_user("no-history")
+        with self.assertRaises(RecommendationError):
+            generate_recommendations(empty)
+        chat.assert_not_called()
+        self.assertEqual(RecommendationAttempt.objects.count(), 0)
 
     @mock.patch("recommendations.services.openrouter.chat_completion")
     def test_no_history_means_no_llm_call(self, chat):

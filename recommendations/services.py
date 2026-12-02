@@ -21,7 +21,7 @@ from django.utils import timezone
 from library.models import RankedTitle, ViewingActivity
 
 from . import openrouter
-from .models import Recommendation, RecommendationSet
+from .models import Recommendation, RecommendationAttempt, RecommendationSet
 
 logger = logging.getLogger(__name__)
 
@@ -214,7 +214,7 @@ def history_keys(user):
 
 def calls_today(user):
     since = timezone.now() - timedelta(days=1)
-    return RecommendationSet.objects.filter(user=user, created_at__gte=since).count()
+    return RecommendationAttempt.objects.filter(user=user, created_at__gte=since).count()
 
 
 def generate_recommendations(user):
@@ -223,12 +223,18 @@ def generate_recommendations(user):
     if not titles:
         raise RecommendationError("Import your watch history first, so we know what you like.")
 
+    if not settings.OPENROUTER_API_KEY:
+        logger.warning("recommendations requested but OPENROUTER_API_KEY is not set")
+        raise RecommendationError("Recommendations aren't switched on yet. Please try again later.")
+
     limit = settings.RECOMMENDATIONS_DAILY_LIMIT
     if calls_today(user) >= limit:
         raise RecommendationError(
             f"You've asked for recommendations {limit} times in the last 24 hours. Try again tomorrow."
         )
 
+    # Record the attempt before calling, so a failed call still counts toward the limit.
+    attempt = RecommendationAttempt.objects.create(user=user)
     try:
         content, model = openrouter.chat_completion(
             build_messages(titles, ranked_count, user_services(user)), response_format=RESPONSE_SCHEMA
@@ -251,4 +257,6 @@ def generate_recommendations(user):
         Recommendation.objects.bulk_create(
             [Recommendation(recommendation_set=rec_set, position=i, **item) for i, item in enumerate(cleaned, 1)]
         )
+        attempt.succeeded = True
+        attempt.save(update_fields=["succeeded"])
     return rec_set
