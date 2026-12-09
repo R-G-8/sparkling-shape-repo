@@ -186,3 +186,10 @@ class PersonalityScoringTests(SimpleTestCase):
         call_command("eval_recommendations", "--suite", "personality", "--case", "spanish-language", stdout=out)
         self.assertIn("personality: 1/1 runs passed", out.getvalue())
         self.assertEqual(chat.call_args.kwargs["response_format"]["json_schema"]["name"], "watch_personality")
+
+    def test_a_title_can_be_named_by_its_short_name(self):
+        case = {**CASE, "favourites": ["Demon Slayer: Kimetsu no Yaiba", "Jujutsu Kaisen", "Castlevania"]}
+        reply = "Demon Slayer and Jujutsu Kaisen top your list. You like your heroes tired and your fights loud."
+        result = personality.run_case(case, chat=personality_reply(description=reply))
+        self.assertTrue(result.checks["names_two_favourites"][0], result.checks["names_two_favourites"][1])
+        self.assertEqual(result.reply, json.dumps({**GOOD_PERSONALITY, "description": reply}))

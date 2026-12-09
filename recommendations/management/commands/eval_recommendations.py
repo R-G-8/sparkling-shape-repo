@@ -56,6 +56,7 @@ class Command(BaseCommand):
                                 "passed": r.passed,
                                 "error": r.error,
                                 "checks": {name: {"passed": ok, "detail": detail} for name, (ok, detail) in r.checks.items()},
+                                "reply": r.reply,
                             }
                             for r in results
                         ],

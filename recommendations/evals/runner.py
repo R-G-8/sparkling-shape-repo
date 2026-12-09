@@ -44,6 +44,7 @@ class Result:
     model: str = ""
     checks: dict = field(default_factory=dict)  # name -> (passed, detail)
     error: str = ""
+    reply: str = ""  # the model's raw reply, kept for reading failures
 
     @property
     def passed(self):
@@ -112,6 +113,7 @@ def run_case(case, chat=None):
     except openrouter.LLMError as exc:
         result.error = f"LLM call failed: {exc}"
         return result
+    result.reply = content
     try:
         items = parse_recommendations(content)
     except ValueError as exc:

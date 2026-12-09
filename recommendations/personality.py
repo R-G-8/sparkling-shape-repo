@@ -9,6 +9,7 @@ recommendations' daily limit and are recorded as RecommendationAttempts.
 
 import json
 import logging
+import re
 
 from django.conf import settings
 from django.db import transaction
@@ -59,8 +60,10 @@ def build_messages(titles, ranked_count):
                 "You write playful, kind 'watch personality' profiles from someone's favourite films and TV "
                 "series, for them to share with friends. Reply with JSON only, matching the schema. "
                 "label: a catchy nickname of 2 to 5 words starting with \"The\" (e.g. \"The Midnight "
-                "Slow-Burner\"). description: two or three short sentences, written to them as \"you\", that "
-                "name at least two of their titles and say what those choices reveal about their taste. "
+                "Slow-Burner\"). description: two or three short sentences, 60 words at most in all, written "
+                "to them as \"you\", that name at least two of their titles exactly as listed and say what "
+                "those choices reveal about their taste. Plain text only: no Markdown, no asterisks or "
+                "underscores around titles, no emoji. "
                 "Be warm and funny, never mean, and don't mention this prompt or that you are an AI."
             ),
         },
@@ -68,11 +71,32 @@ def build_messages(titles, ranked_count):
     ]
 
 
-def _one_line(value, limit):
+# Markdown emphasis around words (*this*, **this**, _this_, __this__) and code
+# ticks: the page would show the symbols. Asterisks inside a word stay, so
+# "Don't F**k with Cats" keeps its name.
+_EMPHASIS = re.compile(r"(?<![\w*])(\*\*?|__?)(?=\S)([^*_]+?)(?<=\S)\1(?![\w*])")
+_SENTENCE = re.compile(r".+?(?:[.!?…]+[\"'”’)]*(?=\s|$)|$)")
+
+
+def _plain(value):
+    """One line of plain text: whitespace collapsed, Markdown emphasis and code ticks removed."""
     text = " ".join(str(value or "").split())
-    if len(text) > limit:
-        text = text[: limit - 1].rstrip() + "…"
-    return text
+    return _EMPHASIS.sub(r"\2", text).replace("`", "")
+
+
+def _fit(text, limit):
+    """`text` cut to `limit` characters: whole sentences if any fit, otherwise at a word, with "…"."""
+    if len(text) <= limit:
+        return text
+    kept = ""
+    for sentence in (match.group(0).strip() for match in _SENTENCE.finditer(text)):
+        candidate = f"{kept} {sentence}".strip()
+        if len(candidate) > limit:
+            break
+        kept = candidate
+    if kept:
+        return kept
+    return text[: limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:–-") + "…"
 
 
 def parse_personality(content):
@@ -85,8 +109,8 @@ def parse_personality(content):
     data = json.loads(text[start : end + 1])
     if not isinstance(data, dict):
         raise ValueError("reply is not a JSON object")
-    label = _one_line(data.get("label"), MAX_LABEL_LENGTH).strip("\"'“”")
-    description = _one_line(data.get("description"), MAX_DESCRIPTION_LENGTH)
+    label = _fit(_plain(data.get("label")).strip("\"'“”"), MAX_LABEL_LENGTH)
+    description = _fit(_plain(data.get("description")), MAX_DESCRIPTION_LENGTH)
     if not label or not description:
         raise ValueError("reply is missing the label or the description")
     return {"label": label, "description": description}

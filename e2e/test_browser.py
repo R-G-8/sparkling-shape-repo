@@ -3,7 +3,8 @@ End-to-end tests in a real browser (Playwright + Chromium) against Django's live
 
 They walk through the stories the way a user does: sign up, import the sample
 Netflix file, rank by click, arrow key and swipe, open a title's details,
-get recommendations, follow a friend, and use the A/B page. The LLM and TMDB
+get recommendations, write a watch personality, follow a friend, and use the
+A/B page. The LLM and TMDB
 are mocked in-process, so these never call external services.
 
 They are slow and need a browser, so they only run when E2E=1:
@@ -39,7 +40,11 @@ PASSWORD = "e2e-unique-Pass-7731"
 RECOMMENDED = ["Alice in Borderland", "Severance", "Mindhunter Redux", "Kingdom", "Narcos: Mexico", "The Night Agent"]
 
 
-def fake_llm(messages, response_format=None):
+def fake_llm(messages, response_format=None, max_tokens=None):
+    """Answers like the model would, for whichever feature is asking (by its schema's name)."""
+    if response_format["json_schema"]["name"] == "watch_personality":
+        description = "You rank *Squid Game* near the top. Dark and Ozark say you like your stakes high."
+        return json.dumps({"label": "The Deadline Thriller-Seeker", "description": description}), "test/model"
     items = [{"title": t, "year": 2022, "kind": "series", "reason": f"Because you liked Squid Game: {t}."} for t in RECOMMENDED]
     return json.dumps({"recommendations": items}), "test/model"
 
@@ -158,6 +163,15 @@ class BrowserTests(StaticLiveServerTestCase):
         page.wait_for_selector(".recs li")
         self.assertGreaterEqual(page.locator(".recs li").count(), 5)
         self.assertIn("Because you liked Squid Game: Severance.", page.inner_text(".recs"))
+
+        # Watch personality: written once on my profile, then shown from the database.
+        page.goto(self.url("/people/e2e-new-user/"))
+        page.click("text=Write my watch personality")
+        page.wait_for_selector(".personality")
+        self.assertIn("The Deadline Thriller-Seeker", page.inner_text(".personality"))
+        self.assertIn("You rank Squid Game near the top.", page.inner_text(".personality"))  # no Markdown asterisks
+        page.reload()
+        self.assertIn("Write a new one", page.inner_text("#watch-personality"))
 
     def test_phone_user_swipes_and_follows_a_friend(self):
         User = get_user_model()

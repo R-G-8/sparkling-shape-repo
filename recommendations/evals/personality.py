@@ -33,6 +33,13 @@ _SENTENCE_END = re.compile(r"[.!?…]+(?=\s|$)")
 _AI_TALK = re.compile(r"\b(as an ai|language model|this prompt|the prompt)\b", re.IGNORECASE)
 
 
+def _short_names(title):
+    """How a person might name a title: in full, or by the part before a colon
+    ("Demon Slayer" for "Demon Slayer: Kimetsu no Yaiba")."""
+    names = {normalize(title), normalize(title.split(":", 1)[0])}
+    return {name for name in names if len(name) >= 4}
+
+
 def sentences(text):
     return [part for part in _SENTENCE_END.split(" ".join(text.split())) if part.strip()]
 
@@ -55,8 +62,8 @@ def score(case, data):
     count = len(sentences(description))
     checks["two_or_three_sentences"] = (MIN_SENTENCES <= count <= MAX_SENTENCES, f"{count} sentences")
 
-    key = normalize(description)
-    named = [fav for fav in case["favourites"] if normalize(fav) and normalize(fav) in key]
+    key = f" {normalize(description)} "
+    named = [fav for fav in case["favourites"] if any(f" {name} " in key for name in _short_names(fav))]
     checks["names_two_favourites"] = (len(named) >= MIN_FAVOURITES_NAMED, f"names {named}")
 
     markdown = [match.group(0) for match in _MARKDOWN.finditer(f"{label}\n{description}")]
@@ -79,6 +86,7 @@ def run_case(case, chat=None):
     except openrouter.LLMError as exc:
         result.error = f"LLM call failed: {exc}"
         return result
+    result.reply = content
     text = content.strip()
     start, end = text.find("{"), text.rfind("}")
     try:
