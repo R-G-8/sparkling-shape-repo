@@ -9,6 +9,7 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from friends.models import Follow
 from friends.services import follow
 from library.models import RankedTitle, Title
 from library.ranking import record_pick
@@ -137,6 +138,7 @@ class TrendingAtScaleTests(TestCase):
         User = get_user_model()
         for user in User.objects.filter(username__startswith="crowd-")[:500]:
             follow(cls.me, user)
+        analyze(User, RankedTitle, Follow)
 
     def test_seed_crowd_is_idempotent(self):
         self.assertEqual(get_user_model().objects.filter(username__startswith="crowd-").count(), 1000)
@@ -159,14 +161,25 @@ class TrendingAtScaleTests(TestCase):
                 self.assertLess(page, 1.0)
 
 
-def median_seconds(call, runs=5):
-    """Median time of `runs` calls, after one untimed warm-up call.
+def analyze(*models):
+    """Refresh Postgres's planner statistics for these tables, as autovacuum would.
 
-    A single timing on a shared CI runner is noisy: on 9 Dec one run of this test
-    took 1.22 s for a query that takes about 10 ms locally, and passed on every
-    other run. The median of several runs still fails for a page that is really
-    slow, but not for one slow moment on the runner.
+    On a real database autovacuum re-analyzes a table once enough committed rows
+    change. Test data is never committed, so autovacuum can't see it: if it last
+    analyzed a table after earlier tests rolled back, the planner believes the
+    table is empty. On 9 Dec that made CI join every ranking to every user (about
+    11 million comparisons): the Everyone query took 1.22 s and, on another run,
+    1.93 s, against about 10 ms. Faking those statistics locally reproduces it
+    (1.03 s), and ANALYZE after seeding brings it back to 9 ms.
     """
+    with connection.cursor() as cursor:
+        for model in models:
+            cursor.execute(f"ANALYZE {connection.ops.quote_name(model._meta.db_table)}")
+
+
+def median_seconds(call, runs=5):
+    """Median time of `runs` calls, after one untimed warm-up call, so one slow
+    moment on a shared CI runner can't fail the test but a slow page still does."""
     call()
     times = []
     for _ in range(runs):
