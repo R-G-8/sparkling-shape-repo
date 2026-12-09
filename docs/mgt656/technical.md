@@ -84,8 +84,11 @@
   1,000 users, checks the query count stays fixed, and checks both tabs load
   in under a second; it runs on Postgres in CI. Files: `trending/services.py`,
   `trending/management/commands/seed_crowd.py`,
-  `trending/management/commands/time_trending.py`, `build.sh`. To see it:
-  `/trending/` on staging.
+  `trending/management/commands/time_trending.py`, `build.sh`. On staging
+  (free Render and Neon tiers), timed from a browser outside Render: the
+  Everyone tab took 0.70 s median, 0.87 s worst; Friends took 0.72 s median,
+  0.80 s worst. The health check alone takes 0.40 s, so most of that is
+  network. To see it: `/trending/` on staging.
 
 ## Testing strategy
 
