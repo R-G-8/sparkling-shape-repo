@@ -121,8 +121,10 @@ def run_case(case, chat=None):
     return result
 
 
-def run_suite(cases, repeat=1, chat=None):
-    results = [run_case(case, chat=chat) for _ in range(repeat) for case in cases]
+def run_suite(cases, repeat=1, chat=None, run=None):
+    """Run every case `repeat` times with `run` (default: the recommendation prompt's run_case)."""
+    run = run or run_case
+    results = [run(case, chat=chat) for _ in range(repeat) for case in cases]
     passed = sum(result.passed for result in results)
     rate = passed / len(results) if results else 0.0
     return results, rate

@@ -8,6 +8,7 @@ from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase, override_settings
 
 from recommendations import openrouter
+from recommendations.evals import personality
 from recommendations.evals.runner import load_cases, run_case, run_suite
 from recommendations.services import ASK_FOR
 
@@ -114,3 +115,74 @@ class CommandTests(SimpleTestCase):
     def test_unknown_case(self):
         with self.assertRaises(CommandError):
             call_command("eval_recommendations", "--case", "nope", stdout=StringIO())
+
+
+GOOD_PERSONALITY = {
+    "label": "The Heist Romantic",
+    "description": (
+        "You like your crime stylish and your plans airtight, which is why Money Heist and Élite top your list. "
+        "Narcos tells us you'll sit through any amount of danger for a great character."
+    ),
+}
+
+
+def personality_reply(**fields):
+    content = json.dumps({**GOOD_PERSONALITY, **fields})
+    return lambda messages, response_format=None, max_tokens=None: (content, "test/model")
+
+
+class PersonalityScoringTests(SimpleTestCase):
+    def failed(self, **fields):
+        result = personality.run_case(CASE, chat=personality_reply(**fields))
+        return {name for name, (ok, _) in result.checks.items() if not ok}
+
+    def test_good_reply_passes_every_check(self):
+        result = personality.run_case(CASE, chat=personality_reply())
+        self.assertTrue(result.passed, result.failures())
+
+    def test_uses_the_production_prompt_schema_and_token_cap(self):
+        chat = mock.Mock(return_value=(json.dumps(GOOD_PERSONALITY), "m"))
+        personality.run_case(CASE, chat=chat)
+        messages = chat.call_args.args[0]
+        self.assertIn("Money Heist", messages[-1]["content"])
+        self.assertEqual(chat.call_args.kwargs["response_format"]["json_schema"]["name"], "watch_personality")
+        self.assertEqual(chat.call_args.kwargs["max_tokens"], personality.MAX_TOKENS)
+
+    def test_flags_label_shape(self):
+        self.assertEqual(self.failed(label="Heist Romantic"), {"label_shape"})  # no "The"
+        self.assertEqual(self.failed(label="The One Who Loves Every Heist Ever"), {"label_shape"})
+
+    def test_flags_markdown_but_not_asterisks_inside_a_title(self):
+        bold = GOOD_PERSONALITY["description"].replace("airtight", "*airtight*")
+        self.assertEqual(self.failed(description=bold), {"plain_text"})
+        cats = GOOD_PERSONALITY["description"].replace("Narcos", "Don't F**k with Cats, like Narcos,")
+        self.assertNotIn("plain_text", self.failed(description=cats))
+
+    def test_flags_too_long_too_many_sentences_and_too_few_favourites(self):
+        long = GOOD_PERSONALITY["description"] + " More." * 4 + " x" * 200
+        self.assertEqual(self.failed(description=long), {"fits_without_cutting", "two_or_three_sentences"})
+        one_title = "You love Money Heist. Plans, masks and a great getaway are your thing."
+        self.assertEqual(self.failed(description=one_title), {"names_two_favourites"})
+
+    def test_flags_ai_talk_and_third_person(self):
+        self.assertIn("no_ai_talk", self.failed(description=GOOD_PERSONALITY["description"] + " As an AI, I approve."))
+        third = "They love Money Heist and Élite. Narcos shows they like danger."
+        self.assertEqual(self.failed(description=third), {"speaks_to_you"})
+
+    def test_bad_json_and_errors_fail_the_case(self):
+        bad = personality.run_case(CASE, chat=lambda messages, response_format=None, max_tokens=None: ("nope", "m"))
+        self.assertIn("isn't a JSON object", bad.error)
+        self.assertFalse(bad.passed)
+
+        def broken(messages, response_format=None, max_tokens=None):
+            raise openrouter.LLMError("HTTP 502")
+
+        self.assertIn("HTTP 502", personality.run_case(CASE, chat=broken).error)
+
+    @override_settings(OPENROUTER_API_KEY="k")
+    @mock.patch("recommendations.evals.personality.openrouter.chat_completion", side_effect=personality_reply())
+    def test_command_runs_the_personality_suite(self, chat):
+        out = StringIO()
+        call_command("eval_recommendations", "--suite", "personality", "--case", "spanish-language", stdout=out)
+        self.assertIn("personality: 1/1 runs passed", out.getvalue())
+        self.assertEqual(chat.call_args.kwargs["response_format"]["json_schema"]["name"], "watch_personality")

@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 MIN_INPUT_TITLES = 3
 MAX_LABEL_LENGTH = 60
 MAX_DESCRIPTION_LENGTH = 500
+MAX_TOKENS = 400
 
 RESPONSE_SCHEMA = {
     "type": "json_schema",
@@ -110,7 +111,7 @@ def generate_personality(user):
     attempt = RecommendationAttempt.objects.create(user=user, feature="personality")
     try:
         content, model = openrouter.chat_completion(
-            build_messages(titles, ranked_count), response_format=RESPONSE_SCHEMA, max_tokens=400
+            build_messages(titles, ranked_count), response_format=RESPONSE_SCHEMA, max_tokens=MAX_TOKENS
         )
         fields = parse_personality(content)
     except openrouter.LLMNotConfigured as exc:

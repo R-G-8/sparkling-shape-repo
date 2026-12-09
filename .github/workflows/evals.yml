@@ -1,12 +1,19 @@
-# Recommendation evaluation set against the real model (recommendations/evals/).
+# Evaluation sets against the real model (recommendations/evals/): the
+# recommendation prompt, or (suite: personality) the watch-personality prompt.
 # Run it from Actions -> "Recommendation evals" -> Run workflow, after changing
-# the prompt or the model. It needs the repository secret OPENROUTER_API_KEY
+# a prompt or the model. It needs the repository secret OPENROUTER_API_KEY
 # (the course key) and spends a few cents of credit per run, so it is manual,
 # not on every pull request. Unit tests cover the same code with the LLM mocked.
 name: Recommendation evals
 on:
   workflow_dispatch:
     inputs:
+      suite:
+        description: "Which prompt to score"
+        required: false
+        default: recommendations
+        type: choice
+        options: [recommendations, personality]
       repeat:
         description: "Run each case this many times"
         required: false
@@ -35,7 +42,8 @@ jobs:
       - name: Run the evaluation set
         env:
           REPEAT: ${{ inputs.repeat }}
-        run: python manage.py eval_recommendations --repeat "$REPEAT" --json eval-results.json
+          SUITE: ${{ inputs.suite }}
+        run: python manage.py eval_recommendations --suite "$SUITE" --repeat "$REPEAT" --json eval-results.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
