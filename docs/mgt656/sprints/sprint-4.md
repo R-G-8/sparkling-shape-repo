@@ -51,7 +51,21 @@ Staging: https://numbawatchd-staging.onrender.com
 
 - [`/trending/`](https://numbawatchd-staging.onrender.com/trending/): log in
   as the admin grader, who follows the four demo people, to see the Friends
-  tab. Everyone covers the 1,000 load-test users too.
+  tab. Everyone covers the 1,000 load-test users too: its top title, Roma, is
+  in the top 10 of 729 people.
+- Timed on staging after the deploy, from a test account following the four
+  demo people (10 requests each, measured in a browser outside Render):
+
+  | Page | Median | Worst |
+  |---|---|---|
+  | `/healthz` (one database ping; the network baseline) | 0.40 s | 0.87 s |
+  | `/trending/?tab=everyone` | 0.70 s | 0.87 s |
+  | `/trending/?tab=friends` | 0.72 s | 0.80 s |
+  | `/people/` (for comparison) | 0.54 s | 0.58 s |
+
+  Every request stayed under a second end to end. Most of that time is the
+  network and the free Render and Neon tiers: the health check alone takes
+  0.40 s. The queries themselves took 13–38 ms locally.
 - Still working: import, ranking, title details, people and profiles,
   recommendations, the A/B page
   ([`/e1531ff`](https://numbawatchd-staging.onrender.com/e1531ff),
