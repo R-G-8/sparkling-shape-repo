@@ -57,6 +57,26 @@ class ParsingTests(TestCase):
         long_label = parse_personality(json.dumps({"label": "The " + "Very " * 40, "description": "Fine."}))["label"]
         self.assertLessEqual(len(long_label), MAX_LABEL_LENGTH)
 
+    def test_removes_markdown_but_keeps_asterisks_inside_titles(self):
+        # Seen on staging with the real model: "stories that make you *think*" showed the asterisks.
+        content = json.dumps(
+            {
+                "label": "**The Overthinker**",
+                "description": "You like films that make you *think* and _feel_. Don't F**k with Cats? `Obviously`.",
+            }
+        )
+        parsed = parse_personality(content)
+        self.assertEqual(parsed["label"], "The Overthinker")
+        self.assertEqual(parsed["description"], "You like films that make you think and feel. Don't F**k with Cats? Obviously.")
+
+    def test_a_long_description_keeps_whole_sentences(self):
+        first = "You rank Dark above everything, so you clearly enjoy a puzzle. "
+        second = "Squid Game and The Irishman say you like high stakes and long games. "
+        third = "And " + "really " * 80 + "long."
+        parsed = parse_personality(json.dumps({"label": "The Puzzler", "description": first + second + third}))
+        self.assertEqual(parsed["description"], (first + second).strip())
+        self.assertFalse(parsed["description"].endswith("…"))
+
     def test_prompt_uses_the_titles(self):
         ranked = build_messages(["Squid Game", "Dark"], 2)
         self.assertIn("Squid Game", ranked[-1]["content"])

@@ -44,6 +44,7 @@ class Result:
     model: str = ""
     checks: dict = field(default_factory=dict)  # name -> (passed, detail)
     error: str = ""
+    reply: str = ""  # the model's raw reply, kept for reading failures
 
     @property
     def passed(self):
@@ -112,6 +113,7 @@ def run_case(case, chat=None):
     except openrouter.LLMError as exc:
         result.error = f"LLM call failed: {exc}"
         return result
+    result.reply = content
     try:
         items = parse_recommendations(content)
     except ValueError as exc:
@@ -121,8 +123,10 @@ def run_case(case, chat=None):
     return result
 
 
-def run_suite(cases, repeat=1, chat=None):
-    results = [run_case(case, chat=chat) for _ in range(repeat) for case in cases]
+def run_suite(cases, repeat=1, chat=None, run=None):
+    """Run every case `repeat` times with `run` (default: the recommendation prompt's run_case)."""
+    run = run or run_case
+    results = [run(case, chat=chat) for _ in range(repeat) for case in cases]
     passed = sum(result.passed for result in results)
     rate = passed / len(results) if results else 0.0
     return results, rate

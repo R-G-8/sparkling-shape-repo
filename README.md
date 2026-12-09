@@ -30,11 +30,13 @@ python -m playwright install chromium
 E2E=1 SECRET_KEY=x python manage.py test --tag e2e   # browser tests
 ```
 
-The recommendation evaluation set calls the real model (a few cents of
-credit), so it only runs when asked:
+The evaluation sets (recommendations, and `--suite personality` for the watch
+personality) call the real model (a few cents of credit), so they only run
+when asked:
 
 ```bash
 OPENROUTER_API_KEY=... SECRET_KEY=x python manage.py eval_recommendations
+OPENROUTER_API_KEY=... SECRET_KEY=x python manage.py eval_recommendations --suite personality
 ```
 
 ## Key URLs

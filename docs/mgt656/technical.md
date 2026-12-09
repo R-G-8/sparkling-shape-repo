@@ -17,38 +17,56 @@
   `library/tests/test_details.py`. To see it: log in, upload the sample file
   linked on the Netflix page, then open `/rank/` or any title in My ranking
   (needs `TMDB_API_KEY`).
-- **Structured LLM output that drives app behaviour, with an evaluation
-  set:** the recommendations page asks OpenRouter for JSON that follows a
-  schema (`RESPONSE_SCHEMA`). Before saving, the server checks every item: it
-  drops titles already in the user's history (accents, punctuation, titles in
-  any script, and other seasons of a watched show included), drops duplicates,
-  cuts reasons to one line, and needs at least five usable items. Each user
-  gets a set number of LLM calls per day (`RECOMMENDATIONS_DAILY_LIMIT`), shared
-  with the watch personality (#9, `recommendations/personality.py`: a nickname and
-  a short description from the user's top titles, saved in `WatchPersonality` and
-  shown on their profile, so page views never call the LLM); every
-  call counts, including failed ones (`RecommendationAttempt`), and every
-  failure shows a friendly message. The API key stays on the server. The evaluation set
-  (`recommendations/evals/`) runs eight made-up tastes through the production
-  prompt and scores each reply with seven deterministic checks; it fails
-  below an 80% pass rate. The first run with the course key passed 6/8 (75%):
-  reasons named genres instead of the user's titles, because the prompt asked
-  them to name "what the user liked". After the prompt asked for a title by
-  name, it passed 14/16 (88%, each case twice) on
-  `anthropic/claude-haiku-4.5`. Files: `recommendations/openrouter.py`,
-  `recommendations/services.py`, `recommendations/evals/`,
-  `recommendations/tests/`. To see it: `/recommendations/` with
-  `OPENROUTER_API_KEY` set; `python manage.py eval_recommendations`, or
-  **Actions → Recommendation evals**.
+- **Structured LLM output that drives app behaviour, with evaluation sets:**
+  two features ask OpenRouter for JSON that follows a schema, from the server
+  only, and the server checks the answer before saving it.
+  - *Recommendations* (`RESPONSE_SCHEMA` in `recommendations/services.py`):
+    the server drops titles already in the user's history (accents,
+    punctuation, titles in any script, and other seasons of a watched show
+    included), drops duplicates, cuts reasons to one line, and needs at least
+    five usable items.
+  - *Watch personality* (#9, `recommendations/personality.py`): a nickname
+    and two or three sentences about the user's taste, written from their top
+    titles. The server strips Markdown the page would show literally, keeps
+    asterisks inside a title ("Don't F\*\*k with Cats"), and trims an
+    over-long description to whole sentences. It is saved in
+    `WatchPersonality` and shown on the user's profile, where friends see it,
+    so viewing a profile never calls the LLM; only the owner can ask for a
+    new one.
+  - Both share a per-user daily limit (`RECOMMENDATIONS_DAILY_LIMIT`). Every
+    call counts, failed ones included (`RecommendationAttempt`, with a
+    `feature` field), and every failure shows a friendly message. The API
+    key stays on the server.
+  - The evaluation sets (`recommendations/evals/`) send eight made-up tastes
+    through each production prompt and score the raw reply with
+    deterministic checks; a run fails below an 80% pass rate.
+    *Recommendations*, seven checks: the first run with the course key passed
+    6/8 (75%), because reasons named genres instead of the user's titles.
+    After the prompt asked for a title by name, it passed 14/16 (88%, each
+    case twice). *Personality*, seven checks (nickname shape, fits on the
+    page uncut, two or three sentences, names two favourites, plain text,
+    speaks to "you", no AI talk): the first run passed 9/16 (56%). Titles
+    came back in `*italics*`, which also showed on staging, and 3 of 16
+    descriptions ran past the 500 characters the page shows. After the prompt
+    asked for plain text, 60 words at most and titles exactly as listed, it
+    passed 16/16 (100%). The same change let the check accept a title's
+    short name ("Demon Slayer"), so part of that gain is the check's. All
+    runs on `anthropic/claude-haiku-4.5`.
+  - Files: `recommendations/openrouter.py`, `recommendations/services.py`,
+    `recommendations/personality.py`, `recommendations/evals/`,
+    `recommendations/tests/`. To see it: `/recommendations/`, and "Write my
+    watch personality" on your own profile (`/people/<you>/`), with
+    `OPENROUTER_API_KEY` set; `python manage.py eval_recommendations
+    [--suite personality]`, or **Actions → Recommendation evals**.
 - **CI with end-to-end browser tests:** `.github/workflows/ci.yml` runs three
   jobs on every pull request and every push to `main`: `lint` (ruff, rules in
   `ruff.toml`), `test` (`manage.py check`, missing migrations, the unit and
   integration tests on Postgres) and `e2e` (Playwright in Chromium against
   Django's live server and Postgres). The browser tests (`e2e/test_browser.py`)
   sign up, import the sample file, rank by click, arrow key and swipe, open a
-  title, get recommendations, follow a friend on a phone-sized screen and see
-  them on Trending, and
-  check the A/B page counts one impression and one click. They fail on any
+  title, get recommendations, write a watch personality, follow a friend on a
+  phone-sized screen and see them on Trending, and check the A/B page counts
+  one impression and one click. They fail on any
   JavaScript error. All three jobs are required checks on `main` (branch
   protection), so a pull request can't merge until they pass.
 - **CD with a deliberate promote step:** merging to `main` deploys staging
@@ -60,7 +78,6 @@
 - **Health check:** `/healthz` returns `{"status": "ok"}` when the app and
   database respond, otherwise 503. Render uses it as the health check for both
   services.
-
 - **Measured performance (Trending, #8):** `/trending/` ranks titles by how
   many people (your friends, or everyone) have them in their personal top 10.
   One SQL query does it for either tab: a window function
@@ -85,7 +102,10 @@
   about 3 ms, and every pick would have to update it, so we didn't add it.
   A test (`trending/tests/test_trending.py`, `TrendingAtScaleTests`) seeds
   1,000 users, checks the query count stays fixed, and checks both tabs load
-  in under a second; it runs on Postgres in CI. Files: `trending/services.py`,
+  in under a second; it runs on Postgres in CI. The query count is checked
+  exactly. The time is the median of five runs after a warm-up: on 9 December
+  one CI run timed the Everyone query once at 1.22 s, when it takes about
+  10 ms locally and passed on every other run. Files: `trending/services.py`,
   `trending/management/commands/seed_crowd.py`,
   `trending/management/commands/time_trending.py`, `build.sh`. On staging
   (free Render and Neon tiers), timed from a browser outside Render: the
@@ -96,30 +116,38 @@
 ## Testing strategy
 
 - **Unit (no database):** CSV parsing and show grouping
-  (`library/tests/test_import.py`); parsing and cleaning LLM replies, and the
-  evaluation checks themselves (`recommendations/tests/`); TMDB result
-  matching (`library/tests/test_details.py`).
+  (`library/tests/test_import.py`); parsing and cleaning LLM replies for both
+  features, including Markdown and over-long text, and the evaluation checks
+  themselves (`recommendations/tests/`); TMDB result matching
+  (`library/tests/test_details.py`).
 - **Integration (Django `TestCase`, real database: Postgres in CI, SQLite
   locally):** uploads through the view, including re-upload, malformed files,
   size limits and per-user isolation; ranking (Elo updates, pair choice,
   ranked-list order, rejecting picks of other users' titles); title details
   caching, refresh, outage and back-off; search, follow, unfollow and
   profiles; trending order, friends-only counting and a 1,000-user timing
-  test; recommendations end to end with the LLM mocked; A/B rules; seed
-  commands (including running them twice); auth flow.
+  test; recommendations and the watch personality end to end with the LLM
+  mocked (saved once and read from the database after, only the owner can
+  rewrite it, the shared daily limit, every failure); A/B rules; seed commands
+  (including running them twice); auth flow.
 - **End to end (Playwright, `e2e/`, tagged `e2e`):** three user journeys in
   Chromium at desktop and iPhone sizes, run in CI's `e2e` job. Locally:
   `E2E=1 python manage.py test --tag e2e`.
-- **Evaluation set (real model, on demand):** `eval_recommendations` scores
-  the prompt against the real model. It isn't in CI on every pull request
-  because it costs credit and its results vary; we run it after changing the
-  prompt or model.
+- **Evaluation sets (real model, on demand):** `eval_recommendations` scores
+  the recommendation prompt, and `--suite personality` the watch-personality
+  prompt, against the real model. They aren't in CI on every pull request
+  because they cost credit and their results vary; we run them after changing
+  a prompt or the model, and record the pass rate in the pull request.
 - **Mocked:** OpenRouter and TMDB. Service tests mock `chat_completion` and
   `tmdb.lookup`; client tests mock `urllib.request.urlopen` to check the
   request, the key handling and every failure mode. The browser tests patch
   the same functions inside the live server. Variant randomness on the A/B
   page is mocked too (`choose_variant`). Tests never call real external
   services.
+- **Timing:** the 1,000-user test checks query counts exactly and time as a
+  median of several runs, so a slow moment on a shared CI runner can't fail
+  it but a slow page still does.
 - **Not tested:** visual layout beyond "no sideways scrolling on a phone",
-  and the taste of the real model's picks (the evaluation set checks the
-  shape and rules of its answers, not whether they're good films).
+  and the taste of the real model's answers (the evaluation sets check the
+  shape and rules of its answers, not whether the films are good or the
+  personality is funny).
