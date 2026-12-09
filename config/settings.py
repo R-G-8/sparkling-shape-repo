@@ -148,13 +148,14 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": os.environ.get("LOG_LEVEL", "INFO")},
 }
 
-# OpenRouter (LLM calls for recommendations and, later, the watch personality).
+# OpenRouter (LLM calls for recommendations and the watch personality).
 # Only the server reads this key; it must never be sent to the browser.
 # Set it in the Render dashboard and in your local .env, never in code.
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL") or "anthropic/claude-haiku-4.5"
 OPENROUTER_TIMEOUT_SECONDS = float(os.environ.get("OPENROUTER_TIMEOUT_SECONDS") or 25)
 # Per-user cap on LLM calls in any 24 hours, to protect the course's credits.
+# Recommendations and the watch personality share this one budget.
 RECOMMENDATIONS_DAILY_LIMIT = int(os.environ.get("RECOMMENDATIONS_DAILY_LIMIT") or 10)
 
 # TMDB (themoviedb.org) for title overviews, cast and posters, cached in the

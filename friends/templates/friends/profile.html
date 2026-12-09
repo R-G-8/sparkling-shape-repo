@@ -8,6 +8,26 @@
 {% else %}
   {% include "friends/_follow_button.html" %}
 {% endif %}
+{% if personality or is_me %}
+  <section id="watch-personality" aria-labelledby="watch-personality-heading">
+    <h2 id="watch-personality-heading">Watch personality</h2>
+    {% if personality %}
+      <article class="personality">
+        <p class="personality-label"><strong>{{ personality.label }}</strong></p>
+        <p>{{ personality.description }}</p>
+      </article>
+    {% elif is_me %}
+      <p>Get a fun, AI-written summary of your taste from your top titles. Friends see it here.</p>
+    {% endif %}
+    {% if is_me %}
+      <form method="post" action="{% url 'watch_personality' %}">
+        {% csrf_token %}
+        <button type="submit" class="{% if personality %}secondary outline{% endif %}" aria-busy="false" onclick="this.setAttribute('aria-busy','true')">{% if personality %}Write a new one{% else %}Write my watch personality{% endif %}</button>
+      </form>
+      <p><small>Written by an AI model{% if personality %} {{ personality.created_at|timesince }} ago, from {{ personality.based_on|join:", "|truncatechars:120 }}{% endif %}.</small></p>
+    {% endif %}
+  </section>
+{% endif %}
 <h2>Top-ranked titles</h2>
 {% if top %}
   <ol class="ranked-list" role="list">

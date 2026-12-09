@@ -6,6 +6,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from library.ranking import ranked_list
+from recommendations.models import WatchPersonality
 
 from .services import MIN_QUERY_LENGTH, follow, following_ids, search_users, unfollow
 
@@ -47,6 +48,7 @@ def profile(request, username):
             "top": list(ranked_list(person)[:TOP_TITLES]),
             "followers": person.follower_links.count(),
             "following_count": person.following_links.count(),
+            "personality": WatchPersonality.objects.filter(user=person).first(),
         },
     )
 

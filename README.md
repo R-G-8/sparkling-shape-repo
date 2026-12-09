@@ -47,7 +47,8 @@ OPENROUTER_API_KEY=... SECRET_KEY=x python manage.py eval_recommendations
 | `/rankings/` | my ranked list |
 | `/titles/<id>/` | a title's poster, overview and cast (TMDB, cached) |
 | `/recommendations/` | AI recommendations (OpenRouter, server-side) |
-| `/people/`, `/people/<username>/` | search people, follow them, see their top titles |
+| `/people/`, `/people/<username>/` | search people, follow them, see their top titles and AI watch personality |
+| `/personality/` | (POST) write or rewrite my watch personality (OpenRouter, server-side, stored) |
 | `/e1531ff` | A/B test page (SHA-1 of `sparkling-shape`) |
 | `/e1531ff/stats` | A/B results JSON |
 | `/healthz` | health check |
