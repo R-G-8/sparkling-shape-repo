@@ -64,12 +64,19 @@ test.
   course key passed 9/16 (56%). After the prompt change described below, it
   passed 16/16 (100%). Run it with `eval_recommendations --suite personality`
   or **Actions → Recommendation evals**.
-- **A steadier timing test**
-  ([#34](https://github.com/R-G-8/sparkling-shape-repo/pull/34)). One CI run
-  on `main` timed the Everyone query once at 1.22 s, which failed the build
-  and blocked promotion. The same query takes about 10 ms locally, and the
-  test passed on every other run. It now checks the query count exactly and
-  the time as the median of five runs after a warm-up.
+- **A fixed timing test**
+  ([#34](https://github.com/R-G-8/sparkling-shape-repo/pull/34),
+  [#35](https://github.com/R-G-8/sparkling-shape-repo/pull/35)). Two CI runs
+  on `main` timed the Everyone query at 1.22 s and 1.93 s. Both failed the
+  build and blocked promotion; the same query takes about 10 ms locally. #34
+  took the median of five runs, assuming a slow runner, and it failed again.
+  The real cause was in the test database. The 1,000 test users are never
+  committed, so Postgres's autovacuum can't see them, and its statistics
+  could still say the tables were empty. The planner then compared every
+  ranking with every user, about 11 million comparisons. Faking those
+  statistics locally reproduced it (1.11 s), and running `ANALYZE` after
+  seeding, as autovacuum does on a real database, fixed it. Staging and
+  production commit their data, so they were never affected.
 - 171 automated tests, up from 126: 168 unit and integration tests and 3
   browser tests. The phone browser test follows a friend, opens Trending and
   checks the friend's favourite is listed first. The new-user browser test
@@ -130,8 +137,12 @@ The scale test is the part we would keep for any feature with a performance
 criterion. It counts queries as well as timing them, because a timing test
 can pass on a fast laptop while a loop of one query per user slips in.
 Counting the queries catches that the moment it happens. The timing half
-then failed once on CI (1.22 s for a 10 ms query), so it now takes the
-median of five runs; the query count stays exact.
+then failed on CI, at 1.22 s for a query that takes 10 ms. Our first fix,
+taking the median of five runs, treated that as noise, and the test failed
+again at 1.93 s. The second time we reproduced it before fixing it: stale
+planner statistics, which only happen in the test database. A test that
+fails "sometimes" has a cause; a retry or a wider margin only hides it until
+it comes back.
 
 The watch personality's own tests all passed, because they mock the LLM, and
 a mocked reply is as tidy as whoever wrote it. The first real reply on

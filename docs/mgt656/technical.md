@@ -103,9 +103,16 @@
   A test (`trending/tests/test_trending.py`, `TrendingAtScaleTests`) seeds
   1,000 users, checks the query count stays fixed, and checks both tabs load
   in under a second; it runs on Postgres in CI. The query count is checked
-  exactly. The time is the median of five runs after a warm-up: on 9 December
-  one CI run timed the Everyone query once at 1.22 s, when it takes about
-  10 ms locally and passed on every other run. Files: `trending/services.py`,
+  exactly. After seeding, the test runs `ANALYZE` on the users, rankings and
+  follows tables. On 9 December two CI runs timed the Everyone query at
+  1.22 s and 1.93 s, against about 10 ms locally. Test data is never
+  committed, so autovacuum can't refresh the planner's statistics. If it
+  last analyzed those tables while they were empty, the planner joins every
+  ranking to every user (about 11 million comparisons). Faking those
+  statistics locally reproduced 1.11 s, and `ANALYZE` brought it back to
+  9 ms. Real databases commit their rows, so autovacuum keeps their
+  statistics current. The time is the median of five runs after a warm-up.
+  Files: `trending/services.py`,
   `trending/management/commands/seed_crowd.py`,
   `trending/management/commands/time_trending.py`, `build.sh`. On staging
   (free Render and Neon tiers), timed from a browser outside Render: the
@@ -146,7 +153,8 @@
   services.
 - **Timing:** the 1,000-user test checks query counts exactly and time as a
   median of several runs, so a slow moment on a shared CI runner can't fail
-  it but a slow page still does.
+  it but a slow page still does. It runs `ANALYZE` after seeding, so the
+  planner sees the test's 1,000 users as it would see committed data.
 - **Not tested:** visual layout beyond "no sideways scrolling on a phone",
   and the taste of the real model's answers (the evaluation sets check the
   shape and rules of its answers, not whether the films are good or the
