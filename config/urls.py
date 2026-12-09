@@ -15,5 +15,6 @@ urlpatterns = [
     path("", include("library.urls")),
     path("", include("recommendations.urls")),
     path("", include("friends.urls")),
+    path("", include("trending.urls")),
     path("", include("abtest.urls")),
 ]
