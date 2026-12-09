@@ -43,7 +43,8 @@
   integration tests on Postgres) and `e2e` (Playwright in Chromium against
   Django's live server and Postgres). The browser tests (`e2e/test_browser.py`)
   sign up, import the sample file, rank by click, arrow key and swipe, open a
-  title, get recommendations, follow a friend on a phone-sized screen, and
+  title, get recommendations, follow a friend on a phone-sized screen and see
+  them on Trending, and
   check the A/B page counts one impression and one click. They fail on any
   JavaScript error. All three jobs are required checks on `main` (branch
   protection), so a pull request can't merge until they pass.
@@ -57,8 +58,34 @@
   database respond, otherwise 503. Render uses it as the health check for both
   services.
 
-_Candidate for Sprint 4: measured performance work on the trending page (#8):
-1,000 seeded users, indexes, and query counts checked in tests._
+- **Measured performance (Trending, #8):** `/trending/` ranks titles by how
+  many people (your friends, or everyone) have them in their personal top 10.
+  One SQL query does it for either tab: a window function
+  (`ROW_NUMBER() OVER (PARTITION BY user …)`) numbers each person's ranked
+  titles, and the outer query counts fans per title. So the page runs a fixed
+  number of queries however many users there are (3 for Everyone, 4 for
+  Friends, which also names the friends). It shows only TMDB posters already
+  cached, so it never waits on TMDB. `seed_crowd` creates 1,000 users with
+  15–40 ranked titles each; staging gets them on every build from `main`
+  (production doesn't). Measured with `python manage.py time_trending` on
+  Postgres 16 with 1,006 users and 22,125 ranked rows, as a user who follows
+  1,004 people:
+
+  | | Query time (median / worst of 20) | Whole page (median of 10) | Queries |
+  |---|---|---|---|
+  | Everyone | 13 ms / 18 ms | 21 ms | 3 |
+  | Friends | 38 ms / 39 ms | 47 ms | 4 |
+
+  `EXPLAIN ANALYZE` showed the existing per-user index feeding an incremental
+  sort (15 ms). We tried an index in the window's exact order
+  (`user, rating DESC, wins DESC, title`): it removed the sort but only saved
+  about 3 ms, and every pick would have to update it, so we didn't add it.
+  A test (`trending/tests/test_trending.py`, `TrendingAtScaleTests`) seeds
+  1,000 users, checks the query count stays fixed, and checks both tabs load
+  in under a second; it runs on Postgres in CI. Files: `trending/services.py`,
+  `trending/management/commands/seed_crowd.py`,
+  `trending/management/commands/time_trending.py`, `build.sh`. To see it:
+  `/trending/` on staging.
 
 ## Testing strategy
 
@@ -71,8 +98,9 @@ _Candidate for Sprint 4: measured performance work on the trending page (#8):
   size limits and per-user isolation; ranking (Elo updates, pair choice,
   ranked-list order, rejecting picks of other users' titles); title details
   caching, refresh, outage and back-off; search, follow, unfollow and
-  profiles; recommendations end to end with the LLM mocked; A/B rules; seed
-  command (including running it twice); auth flow.
+  profiles; trending order, friends-only counting and a 1,000-user timing
+  test; recommendations end to end with the LLM mocked; A/B rules; seed
+  commands (including running them twice); auth flow.
 - **End to end (Playwright, `e2e/`, tagged `e2e`):** three user journeys in
   Chromium at desktop and iPhone sizes, run in CI's `e2e` job. Locally:
   `E2E=1 python manage.py test --tag e2e`.

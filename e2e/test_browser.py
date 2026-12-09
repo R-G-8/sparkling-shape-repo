@@ -194,6 +194,14 @@ class BrowserTests(StaticLiveServerTestCase):
         page.click("a[href='/people/e2e-friend/']")
         self.assertEqual(page.locator(".ranked-list li a").first.inner_text().strip(), "Lupin")
         self.assertIn("1 follower", page.inner_text("main"))
+        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
+
+        # Trending opens on the Friends tab now that we follow someone, and names them.
+        page.click("text=Trending")
+        self.assertEqual(page.locator(".tabs [aria-current=page]").inner_text().strip(), "Friends")
+        first = page.locator(".trending-list li").first
+        self.assertEqual(first.locator("a").inner_text().strip(), "Lupin")
+        self.assertIn("e2e-friend", first.inner_text())
 
         # No sideways scrolling on a phone.
         self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
