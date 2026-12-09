@@ -116,8 +116,15 @@ Staging: https://numbawatchd-staging.onrender.com
   [`/e1531ff/stats`](https://numbawatchd-staging.onrender.com/e1531ff/stats)),
   [`/healthz`](https://numbawatchd-staging.onrender.com/healthz)
 
-Production: https://numbawatchd.onrender.com, promoted from `main` with
-**Promote to production** after these checks on staging.
+Production: https://numbawatchd.onrender.com. On 9 December, after these
+checks on staging and with CI green, **Promote to production**
+([run](https://github.com/R-G-8/sparkling-shape-repo/actions/runs/48406125532))
+moved it from #30 to `main` at `9338046` (the merge of
+[#35](https://github.com/R-G-8/sparkling-shape-repo/pull/35)). Render then
+deployed it: `/trending/` went from 404 to the login redirect, `/healthz`
+stays OK, and `/e1531ff/stats` still works with its data intact. The A/B
+code is unchanged since Sprint 3, and the only migration adds the watch
+personality table and a column with a default.
 
 | Trending, Friends tab (phone) | Trending, Everyone tab (desktop, 1,000 users) |
 |---|---|
