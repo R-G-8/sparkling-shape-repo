@@ -49,6 +49,7 @@ OPENROUTER_API_KEY=... SECRET_KEY=x python manage.py eval_recommendations
 | `/recommendations/` | AI recommendations (OpenRouter, server-side) |
 | `/people/`, `/people/<username>/` | search people, follow them, see their top titles and AI watch personality |
 | `/personality/` | (POST) write or rewrite my watch personality (OpenRouter, server-side, stored) |
+| `/trending/` | titles ranked highest by your friends, or by everyone |
 | `/e1531ff` | A/B test page (SHA-1 of `sparkling-shape`) |
 | `/e1531ff/stats` | A/B results JSON |
 | `/healthz` | health check |
@@ -59,6 +60,11 @@ linked from the upload page). `seed` loads that sample into the admin grader
 account; the member grader starts empty. `seed` also creates four demo people
 (`demo-ava`, `demo-ben`, `demo-chloe`, `demo-dev`) with rankings, to search for
 on `/people/`; they can't log in.
+
+`python manage.py seed_crowd` adds 1,000 load-test users (`crowd-0001` …) with
+rankings, so Trending has data at scale; `python manage.py time_trending`
+times its queries. Staging runs `seed_crowd` on every build; production
+doesn't.
 
 ## Design
 
@@ -78,7 +84,8 @@ it as `/apple-design`, or just ask for a design review.
 | Database | Neon, staging's database | Neon, `numbawatchd_production` (a separate database in the same project) |
 
 `render.yaml` defines both services. `build.sh` installs, collects static
-files, migrates, and seeds on every deploy. Set these in Render for each
+files, migrates, and seeds on every deploy (staging also gets the 1,000
+crowd users). Set these in Render for each
 service: `DATABASE_URL` (that environment's own database, never the other's),
 `GRADER_ADMIN_PASSWORD`, `GRADER_MEMBER_PASSWORD`, `OPENROUTER_API_KEY`
 (the course OpenRouter key, used only on the server), and `TMDB_API_KEY`

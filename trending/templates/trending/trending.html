@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Trending · numbawatchd{% endblock %}
+{% block content %}
+<h1>Trending</h1>
+<nav class="tabs" aria-label="Whose rankings">
+  <a href="?tab=friends" {% if tab == "friends" %}aria-current="page"{% endif %}>Friends</a>
+  <a href="?tab=everyone" {% if tab == "everyone" %}aria-current="page"{% endif %}>Everyone</a>
+</nav>
+<p class="lede">
+  {% if tab == "friends" %}Titles the people you follow rank highest.{% else %}Titles ranked highest across numbawatchd.{% endif %}
+  A title counts when it's in someone's top {{ top_n }}.
+</p>
+{% if titles %}
+  <ol class="ranked-list trending-list" role="list">
+    {% for item in titles %}
+      <li>
+        <div>
+          <a class="ranked-title" href="{% url 'title_detail' item.title.pk %}">{{ item.title.name }}</a>
+          {% if item.details.year %}<small class="record">{{ item.details.year }}</small>{% endif %}
+          <span class="fans">
+            {% if tab == "friends" %}
+              In the top {{ top_n }} of {{ item.fan_names|slice:":3"|join:", " }}{% if item.fans > 3 %} and {{ item.fans|add:"-3" }} more{% endif %}
+            {% else %}
+              In the top {{ top_n }} of {{ item.fans }} {{ item.fans|pluralize:"person,people" }}
+            {% endif %}
+          </span>
+        </div>
+        {% if item.details.poster_url %}<img class="thumb" src="{{ item.details.poster_url }}" alt="" width="46" height="69" loading="lazy">{% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+{% elif tab == "friends" and not following %}
+  <p>You don't follow anyone yet. Follow friends to see what they rank highest.</p>
+  <a href="{% url 'people' %}" role="button">Find friends</a>
+{% elif tab == "friends" %}
+  <p>The people you follow haven't ranked anything yet.</p>
+  <a href="?tab=everyone" role="button" class="secondary outline">See what everyone ranks</a>
+{% else %}
+  <p>Nobody has ranked anything yet. Be the first.</p>
+  <a href="{% url 'rank' %}" role="button">Start ranking</a>
+{% endif %}
+{% endblock %}

@@ -390,6 +390,14 @@ small.form-error { display: block; background: none; padding: 0; font-size: 0.87
 }
 .ranked-list .record { color: var(--nw-secondary); font-variant-numeric: tabular-nums; }
 
+/* Trending: Friends / Everyone as a segmented control, posters as small thumbnails. */
+.tabs { display: inline-flex; gap: 0.25rem; padding: 0.25rem; margin-bottom: 1rem; border-radius: 0.75rem; background: var(--nw-fill); }
+.tabs a { padding: 0.375rem 1rem; border-radius: 0.5rem; text-decoration: none; font-weight: 600; color: var(--nw-on-fill); }
+.tabs a[aria-current="page"] { background: var(--nw-card); color: var(--nw-content); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+.trending-list .fans { display: block; font-size: 0.875rem; color: var(--nw-secondary); }
+.trending-list .thumb { width: 2.875rem; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 0.25rem; }
+.trending-list li { align-items: center; }
+
 .recs li { margin-bottom: 0.75rem; }
 .recs .reason { display: block; color: var(--nw-secondary); }
 .personality .personality-label { font-size: 1.25rem; margin-bottom: 0.5rem; }
