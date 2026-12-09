@@ -1,15 +1,22 @@
-# Sprint 4: Trending, measured at 1,000 users
+# Sprint 4: Trending at 1,000 users, and a watch personality
 
 ## Sprint goal
 
 Users see what their friends and everyone else rank highest, and we show
 that page staying fast with 1,000 users of data, measured rather than
-assumed.
+assumed. Each user can also get an AI-written watch personality to share
+with friends, and we measure that prompt with an evaluation set.
 
 ## What shipped
 
 [#31](https://github.com/R-G-8/sparkling-shape-repo/pull/31) closes
-[#8](https://github.com/R-G-8/sparkling-shape-repo/issues/8).
+[#8](https://github.com/R-G-8/sparkling-shape-repo/issues/8),
+[#32](https://github.com/R-G-8/sparkling-shape-repo/pull/32) closes
+[#9](https://github.com/R-G-8/sparkling-shape-repo/issues/9),
+[#33](https://github.com/R-G-8/sparkling-shape-repo/pull/33) adds the staging
+timings, and [#34](https://github.com/R-G-8/sparkling-shape-repo/pull/34) adds
+the personality evaluation set and its fixes and steadies the 1,000-user timing
+test.
 
 - **Trending among friends and everyone**
   ([#8](https://github.com/R-G-8/sparkling-shape-repo/issues/8)).
@@ -38,12 +45,35 @@ assumed.
     query plan are in [technical.md](../technical.md).
 - **Staging has 1,000 load-test users.** `build.sh` runs `seed_crowd` on
   staging builds (from `main`) only. Production has real users only.
-- 145 automated tests, up from 126: 142 unit and integration tests and 3
-  browser tests. The phone browser test now follows a friend, opens
-  Trending and checks the friend's favourite is listed first.
-
-[#9](https://github.com/R-G-8/sparkling-shape-repo/issues/9) (AI watch
-personality) did not ship this sprint.
+- **AI watch personality**
+  ([#9](https://github.com/R-G-8/sparkling-shape-repo/issues/9)). On your own
+  profile, "Write my watch personality" sends your top titles to OpenRouter,
+  from the server only, and gets back JSON: a nickname ("The Thoughtful
+  Thriller Connoisseur") and two or three sentences about your taste.
+  - It is saved (`WatchPersonality`) and shown on your profile, where friends
+    see it. Viewing a profile never calls the LLM; only you can ask for a new
+    one.
+  - It shares the daily AI limit with recommendations, and every call counts,
+    failed ones included. Too little history, a missing key or a failed call
+    each show a friendly message.
+  - Tests mock the LLM.
+- **An evaluation set for the personality prompt**
+  ([#34](https://github.com/R-G-8/sparkling-shape-repo/pull/34)). The same
+  eight made-up tastes as the recommendation evals go through the production
+  prompt, and seven checks score each raw reply. The first run with the
+  course key passed 9/16 (56%). After the prompt change described below, it
+  passed 16/16 (100%). Run it with `eval_recommendations --suite personality`
+  or **Actions → Recommendation evals**.
+- **A steadier timing test**
+  ([#34](https://github.com/R-G-8/sparkling-shape-repo/pull/34)). One CI run
+  on `main` timed the Everyone query once at 1.22 s, which failed the build
+  and blocked promotion. The same query takes about 10 ms locally, and the
+  test passed on every other run. It now checks the query count exactly and
+  the time as the median of five runs after a warm-up.
+- 171 automated tests, up from 126: 168 unit and integration tests and 3
+  browser tests. The phone browser test follows a friend, opens Trending and
+  checks the friend's favourite is listed first. The new-user browser test
+  now writes a watch personality.
 
 ## What works on staging now
 
@@ -66,14 +96,21 @@ Staging: https://numbawatchd-staging.onrender.com
   Every request stayed under a second end to end. Most of that time is the
   network and the free Render and Neon tiers: the health check alone takes
   0.40 s. The queries themselves took 13–38 ms locally.
+- Watch personality, tried on staging with the course key on 9 December as a
+  new account: sign up, import the sample file, 12 picks, then "Write my
+  watch personality" on `/people/<you>/`. It wrote "The Thoughtful Thriller
+  Connoisseur", naming Glass Onion, The Social Dilemma and Dark, and a reload
+  showed the same text from the database. It also showed `*think*` with its
+  asterisks, which led to the evaluation set and fixes in
+  [#34](https://github.com/R-G-8/sparkling-shape-repo/pull/34).
 - Still working: import, ranking, title details, people and profiles,
   recommendations, the A/B page
   ([`/e1531ff`](https://numbawatchd-staging.onrender.com/e1531ff),
   [`/e1531ff/stats`](https://numbawatchd-staging.onrender.com/e1531ff/stats)),
   [`/healthz`](https://numbawatchd-staging.onrender.com/healthz)
 
-Production: https://numbawatchd.onrender.com (promoted after the check on
-staging).
+Production: https://numbawatchd.onrender.com, promoted from `main` with
+**Promote to production** after these checks on staging.
 
 | Trending, Friends tab (phone) | Trending, Everyone tab (desktop, 1,000 users) |
 |---|---|
@@ -92,13 +129,31 @@ an index the page didn't need.
 The scale test is the part we would keep for any feature with a performance
 criterion. It counts queries as well as timing them, because a timing test
 can pass on a fast laptop while a loop of one query per user slips in.
-Counting the queries catches that the moment it happens.
+Counting the queries catches that the moment it happens. The timing half
+then failed once on CI (1.22 s for a 10 ms query), so it now takes the
+median of five runs; the query count stays exact.
+
+The watch personality's own tests all passed, because they mock the LLM, and
+a mocked reply is as tidy as whoever wrote it. The first real reply on
+staging showed Markdown asterisks. So we had Claude Code build an evaluation
+set for the personality prompt before touching the prompt, and the first run
+put a number on it: 9/16, with Markdown in 2 runs and 3 descriptions too long
+for the page. Only then did we change the prompt (16/16) and make the server
+strip Markdown and trim at a sentence end, so a bad reply still looks right.
+Lesson: an AI feature isn't tested until the real model has been scored.
 
 ## Backlog changes for next sprint
 
-- [#9](https://github.com/R-G-8/sparkling-shape-repo/issues/9) (AI watch
-  personality) stays open in the backlog.
-- Before the A/B run: check whether it has already happened before anyone
-  deletes visits from production's `Visitor` table.
+- [#8](https://github.com/R-G-8/sparkling-shape-repo/issues/8) and
+  [#9](https://github.com/R-G-8/sparkling-shape-repo/issues/9) are done, so
+  every user story in the backlog is now closed.
+- A/B run: on 9 December production's `/e1531ff/stats` already showed 491
+  visitors (kudos 250 impressions and 32 clicks, thanks 241 and 204). Before
+  anyone deletes visits from production's `Visitor` table, check their
+  timestamps in `/admin` against the announced bot window, and keep
+  production unchanged through that window.
+- Two Claude Code sessions built Trending at the same time this sprint, and
+  one session's work was thrown away. Next time: assign the issue on the
+  board before starting an agent on it.
 - Final: write `docs/mgt656/retrospective.md` and check `/e1531ff/stats`
   right after the bot run.
