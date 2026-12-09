@@ -213,8 +213,17 @@ def history_keys(user):
 
 
 def calls_today(user):
+    """The user's LLM calls in the last 24 hours, across every AI feature."""
     since = timezone.now() - timedelta(days=1)
     return RecommendationAttempt.objects.filter(user=user, created_at__gte=since).count()
+
+
+def daily_limit_message(user):
+    """A friendly message if the user has used up today's LLM calls, else None."""
+    limit = settings.RECOMMENDATIONS_DAILY_LIMIT
+    if calls_today(user) >= limit:
+        return f"You've used our AI features {limit} times in the last 24 hours. Try again tomorrow."
+    return None
 
 
 def generate_recommendations(user):
@@ -227,11 +236,8 @@ def generate_recommendations(user):
         logger.warning("recommendations requested but OPENROUTER_API_KEY is not set")
         raise RecommendationError("Recommendations aren't switched on yet. Please try again later.")
 
-    limit = settings.RECOMMENDATIONS_DAILY_LIMIT
-    if calls_today(user) >= limit:
-        raise RecommendationError(
-            f"You've asked for recommendations {limit} times in the last 24 hours. Try again tomorrow."
-        )
+    if message := daily_limit_message(user):
+        raise RecommendationError(message)
 
     # Record the attempt before calling, so a failed call still counts toward the limit.
     attempt = RecommendationAttempt.objects.create(user=user)

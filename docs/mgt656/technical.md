@@ -23,7 +23,10 @@
   drops titles already in the user's history (accents, punctuation, titles in
   any script, and other seasons of a watched show included), drops duplicates,
   cuts reasons to one line, and needs at least five usable items. Each user
-  gets a set number of LLM calls per day (`RECOMMENDATIONS_DAILY_LIMIT`); every
+  gets a set number of LLM calls per day (`RECOMMENDATIONS_DAILY_LIMIT`), shared
+  with the watch personality (#9, `recommendations/personality.py`: a nickname and
+  a short description from the user's top titles, saved in `WatchPersonality` and
+  shown on their profile, so page views never call the LLM); every
   call counts, including failed ones (`RecommendationAttempt`), and every
   failure shows a friendly message. The API key stays on the server. The evaluation set
   (`recommendations/evals/`) runs eight made-up tastes through the production

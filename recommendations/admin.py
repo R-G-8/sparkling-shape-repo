@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Recommendation, RecommendationAttempt, RecommendationSet
+from .models import Recommendation, RecommendationAttempt, RecommendationSet, WatchPersonality
 
 
 class RecommendationInline(admin.TabularInline):
@@ -17,6 +17,12 @@ class RecommendationSetAdmin(admin.ModelAdmin):
 
 @admin.register(RecommendationAttempt)
 class RecommendationAttemptAdmin(admin.ModelAdmin):
-    list_display = ("user", "created_at", "succeeded")
-    list_filter = ("succeeded",)
+    list_display = ("user", "feature", "created_at", "succeeded")
+    list_filter = ("feature", "succeeded")
     search_fields = ("user__username",)
+
+
+@admin.register(WatchPersonality)
+class WatchPersonalityAdmin(admin.ModelAdmin):
+    list_display = ("user", "label", "model", "created_at")
+    search_fields = ("user__username", "label")
