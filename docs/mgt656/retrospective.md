@@ -12,9 +12,9 @@
 - **We measured instead of assuming.** The evaluation sets put numbers on
   both AI prompts (recommendations 75% → 88%, personality 9/16 → 16/16), and
   the 1,000-user test counts queries as well as timing them.
-- **Reviews found real bugs.** The after-the-fact reviews of
-  [#17](https://github.com/R-G-8/sparkling-shape-repo/pull/17) and
-  [#24](https://github.com/R-G-8/sparkling-shape-repo/pull/24) caught that
+- **Reviews found real bugs.** Teammate reviews of
+  [#24](https://github.com/R-G-8/sparkling-shape-repo/pull/24) and
+  [#26](https://github.com/R-G-8/sparkling-shape-repo/pull/26) caught that
   failed AI calls didn't count toward the daily limit and that titles in
   non-Latin scripts were dropped; [#30](https://github.com/R-G-8/sparkling-shape-repo/pull/30)
   fixed both.
@@ -29,7 +29,7 @@
   sessions built Trending at the same time and one session's work was thrown
   away. An owner on each issue, set on the board first, would have prevented
   it and spread the work more evenly across the team.
-- **Keep testing off production.** By 9 December our own visits had put
+- **Keep testing off production.** By 9 December test visits had put
   hundreds of impressions on production's A/B page. Testing on staging from
   the start would have avoided the cleanup.
 - **Use the real model and real data sooner.** Our worst bugs (the
