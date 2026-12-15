@@ -16,7 +16,10 @@
   `library/tmdb.py`, `library/details.py`, `library/tests/test_import.py`,
   `library/tests/test_details.py`. To see it: log in, upload the sample file
   linked on the Netflix page, then open `/rank/` or any title in My ranking
-  (needs `TMDB_API_KEY`).
+  (needs `TMDB_API_KEY`). Pull requests:
+  [#17](https://github.com/R-G-8/sparkling-shape-repo/pull/17) (Netflix
+  import) and [#24](https://github.com/R-G-8/sparkling-shape-repo/pull/24)
+  (TMDB details).
 - **Structured LLM output that drives app behaviour, with evaluation sets:**
   two features ask OpenRouter for JSON that follows a schema, from the server
   only, and the server checks the answer before saving it.
@@ -58,6 +61,21 @@
     watch personality" on your own profile (`/people/<you>/`), with
     `OPENROUTER_API_KEY` set; `python manage.py eval_recommendations
     [--suite personality]`, or **Actions → Recommendation evals**.
+  - Pull requests:
+    [#17](https://github.com/R-G-8/sparkling-shape-repo/pull/17)
+    (recommendations, schema and daily limit),
+    [#23](https://github.com/R-G-8/sparkling-shape-repo/pull/23) (other
+    seasons of a watched show),
+    [#24](https://github.com/R-G-8/sparkling-shape-repo/pull/24)
+    (recommendations evaluation set, accented titles),
+    [#26](https://github.com/R-G-8/sparkling-shape-repo/pull/26) (prompt fix
+    after the first real run),
+    [#30](https://github.com/R-G-8/sparkling-shape-repo/pull/30) (failed calls
+    count toward the limit; titles in any script),
+    [#32](https://github.com/R-G-8/sparkling-shape-repo/pull/32) (watch
+    personality) and
+    [#34](https://github.com/R-G-8/sparkling-shape-repo/pull/34) (personality
+    evaluation set and prompt fix).
 - **CI with end-to-end browser tests:** `.github/workflows/ci.yml` runs three
   jobs on every pull request and every push to `main`: `lint` (ruff, rules in
   `ruff.toml`), `test` (`manage.py check`, missing migrations, the unit and
@@ -68,16 +86,27 @@
   phone-sized screen and see them on Trending, and check the A/B page counts
   one impression and one click. They fail on any
   JavaScript error. All three jobs are required checks on `main` (branch
-  protection), so a pull request can't merge until they pass.
+  protection), so a pull request can't merge until they pass. Pull requests:
+  [#11](https://github.com/R-G-8/sparkling-shape-repo/pull/11) (first CI
+  workflow), [#24](https://github.com/R-G-8/sparkling-shape-repo/pull/24)
+  (`lint` and `e2e` jobs) and
+  [#27](https://github.com/R-G-8/sparkling-shape-repo/pull/27) (required
+  checks).
 - **CD with a deliberate promote step:** merging to `main` deploys staging
   automatically. Production deploys the `production` branch, which moves only
   when someone runs **Actions → Promote to production**
   (`.github/workflows/promote.yml`). The workflow only promotes a commit on
   `main` whose CI passed. It only fast-forwards, so production never runs a
-  commit that isn't on `main`. Setup is in the README.
+  commit that isn't on `main`. Setup is in the README. Pull requests:
+  [#17](https://github.com/R-G-8/sparkling-shape-repo/pull/17) (promote
+  workflow and the production service) and
+  [#18](https://github.com/R-G-8/sparkling-shape-repo/pull/18) (production
+  database).
 - **Health check:** `/healthz` returns `{"status": "ok"}` when the app and
   database respond, otherwise 503. Render uses it as the health check for both
-  services.
+  services. Files: `core/views.py`, `render.yaml`. To see it:
+  `https://numbawatchd.onrender.com/healthz`. Pull request:
+  [#11](https://github.com/R-G-8/sparkling-shape-repo/pull/11).
 - **Measured performance (Trending, #8):** `/trending/` ranks titles by how
   many people (your friends, or everyone) have them in their personal top 10.
   One SQL query does it for either tab: a window function
@@ -118,7 +147,14 @@
   (free Render and Neon tiers), timed from a browser outside Render: the
   Everyone tab took 0.70 s median, 0.87 s worst; Friends took 0.72 s median,
   0.80 s worst. The health check alone takes 0.40 s, so most of that is
-  network. To see it: `/trending/` on staging.
+  network. To see it: `/trending/` on staging. Pull requests:
+  [#31](https://github.com/R-G-8/sparkling-shape-repo/pull/31) (Trending,
+  `seed_crowd` and the scale test),
+  [#33](https://github.com/R-G-8/sparkling-shape-repo/pull/33) (staging
+  timings), [#34](https://github.com/R-G-8/sparkling-shape-repo/pull/34)
+  (steadier timing test) and
+  [#35](https://github.com/R-G-8/sparkling-shape-repo/pull/35) (`ANALYZE`
+  fix for the CI timing failure).
 
 ## Testing strategy
 
