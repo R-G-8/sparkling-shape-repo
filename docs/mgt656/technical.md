@@ -86,8 +86,9 @@
   phone-sized screen and see them on Trending, and check the A/B page counts
   one impression and one click. They fail on any
   JavaScript error. All three jobs are required checks on `main` (branch
-  protection), so a pull request can't merge until they pass. Pull requests:
-  [#11](https://github.com/R-G-8/sparkling-shape-repo/pull/11) (first CI
+  protection), so a pull request can't merge until they pass. To see it: the
+  three checks at the bottom of any pull request, or **Actions → CI**. Pull
+  requests: [#11](https://github.com/R-G-8/sparkling-shape-repo/pull/11) (first CI
   workflow), [#24](https://github.com/R-G-8/sparkling-shape-repo/pull/24)
   (`lint` and `e2e` jobs) and
   [#27](https://github.com/R-G-8/sparkling-shape-repo/pull/27) (required
@@ -97,7 +98,9 @@
   when someone runs **Actions → Promote to production**
   (`.github/workflows/promote.yml`). The workflow only promotes a commit on
   `main` whose CI passed. It only fast-forwards, so production never runs a
-  commit that isn't on `main`. Setup is in the README. Pull requests:
+  commit that isn't on `main`. Setup is in the README. To see it: every
+  promotion is listed under **Actions → Promote to production**, and the
+  `production` branch's history is always part of `main`'s. Pull requests:
   [#17](https://github.com/R-G-8/sparkling-shape-repo/pull/17) (promote
   workflow and the production service) and
   [#18](https://github.com/R-G-8/sparkling-shape-repo/pull/18) (production
