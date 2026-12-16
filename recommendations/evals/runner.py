@@ -17,6 +17,8 @@ not the model.
 """
 
 import json
+import re
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -36,6 +38,7 @@ CASES_PATH = Path(__file__).with_name("cases.json")
 PASS_RATE = 0.8
 MAX_REASON_WORDS = 25  # the prompt asks for under 20; allow a little slack
 MIN_REASONS_NAMING_A_FAVOURITE = 0.5
+_ACCENT = re.compile(r"[\u0300-\u036f]")  # Latin-style accents, as in normalize()
 
 
 @dataclass
@@ -54,6 +57,24 @@ class Result:
         if self.error:
             return [self.error]
         return [f"{name}: {detail}" for name, (ok, detail) in self.checks.items() if not ok]
+
+
+def _title_words(text):
+    """`text` as words for spotting a title: accents and punctuation don't matter, but
+    capitals do, so the show "Kingdom" isn't the word "kingdom". "The" counts as "the",
+    so "the Office" still names "The Office"."""
+    folded = unicodedata.normalize("NFKD", text)
+    folded = unicodedata.normalize("NFKC", "".join(char for char in folded if not _ACCENT.match(char)))
+    words = "".join(char if unicodedata.category(char)[0] in "LNM" else " " for char in folded).split()
+    return " ".join("the" if word == "The" else word for word in words)
+
+
+def names_title(text, title):
+    """True if `text` names `title`: all of its words, in order, as whole words, with the
+    title's own capitals. "romance" doesn't name "Roma", "office comedy" doesn't name
+    "The Office", and "an elite school" doesn't name "Élite" (but "Elite" does)."""
+    phrase = _title_words(title)
+    return bool(phrase) and f" {phrase} " in f" {_title_words(text)} "
 
 
 def load_cases(path=CASES_PATH):
@@ -94,8 +115,7 @@ def score(case, items):
     long_reasons = [r for r in reasons if len(r.split()) > MAX_REASON_WORDS]
     checks["short_reasons"] = (not long_reasons, f"{len(long_reasons)} reasons over {MAX_REASON_WORDS} words")
 
-    favourites = [normalize(name) for name in case["favourites"]]
-    naming = sum(1 for r in reasons if any(fav and fav in normalize(r) for fav in favourites))
+    naming = sum(1 for r in reasons if any(names_title(r, fav) for fav in case["favourites"]))
     share = naming / len(reasons) if reasons else 0
     checks["reasons_name_a_favourite"] = (
         share >= MIN_REASONS_NAMING_A_FAVOURITE,
