@@ -109,6 +109,22 @@ class ClientTests(TestCase):
         self.assertEqual(tmdb.best_match("Office Thing", results)["id"], 1)  # no exact match: TMDB's order
         self.assertIsNone(tmdb.best_match("x", [{"media_type": "person"}]))
 
+    def test_best_match_works_for_names_in_any_script(self):
+        results = [
+            {"media_type": "movie", "id": 1, "title": "Blockbuster", "popularity": 900},
+            {"media_type": "tv", "id": 2, "name": "Squid Game", "original_name": "오징어 게임", "popularity": 300},
+        ]
+        # Used to become "" and match every result, so the most popular one won.
+        self.assertEqual(tmdb.best_match("오징어 게임", results)["id"], 2)
+        # A name with no letters or digits matches nothing exactly: TMDB's order decides.
+        self.assertEqual(tmdb.best_match("!!!", list(reversed(results)))["id"], 2)
+        # Accents don't matter ("Élite" used to become "lite").
+        elite = [
+            {"media_type": "tv", "id": 3, "name": "Elite", "original_name": "Élite", "popularity": 20},
+            {"media_type": "movie", "id": 4, "title": "Lite", "popularity": 500},
+        ]
+        self.assertEqual(tmdb.best_match("Élite", elite)["id"], 3)
+
     @mock.patch("library.tmdb._get", side_effect=fake_get)
     def test_lookup(self, get):
         self.assertEqual(tmdb.lookup("Squid Game"), LOOKUP)

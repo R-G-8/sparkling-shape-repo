@@ -9,6 +9,7 @@ settings. Tests mock `_get` (or `urllib.request.urlopen`); they never call TMDB.
 import json
 import logging
 import re
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -20,6 +21,7 @@ logger = logging.getLogger(__name__)
 API_URL = "https://api.themoviedb.org/3"
 IMAGE_URL = "https://image.tmdb.org/t/p/w342"
 MAX_CAST = 6
+_ACCENT = re.compile(r"[\u0300-\u036f]")  # Latin-style accents
 
 
 class TMDBError(Exception):
@@ -62,7 +64,12 @@ def _get(path, params=None):
 
 
 def _key(name):
-    key = re.sub(r"[^0-9a-z]+", " ", (name or "").casefold()).strip()
+    """Loose key for comparing names: case, Latin accents, punctuation and a leading
+    "the" don't matter. Letters in any script count, so "오징어 게임" keeps a key
+    instead of becoming "" (which matched every result)."""
+    folded = unicodedata.normalize("NFKD", (name or "").casefold())
+    folded = unicodedata.normalize("NFKC", "".join(char for char in folded if not _ACCENT.match(char)))
+    key = " ".join("".join(char if unicodedata.category(char)[0] in "LNM" else " " for char in folded).split())
     return re.sub(r"^the ", "", key)
 
 
@@ -74,7 +81,8 @@ def best_match(name, results):
     wanted = _key(name)
 
     def names(result):
-        return {_key(result.get(field)) for field in ("title", "name", "original_title", "original_name")}
+        # Films have no "name" and shows no "title"; a missing field must not match an empty key.
+        return {_key(result.get(field)) for field in ("title", "name", "original_title", "original_name")} - {""}
 
     exact = [r for r in candidates if wanted in names(r)]
     if exact:
