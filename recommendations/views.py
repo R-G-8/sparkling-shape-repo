@@ -38,5 +38,5 @@ def watch_personality(request):
     except PersonalityError as exc:
         messages.error(request, str(exc))
     else:
-        messages.success(request, "Your watch personality is ready. Friends see it on your profile.")
+        messages.success(request, "Your watch personality is ready. Anyone signed in can see it on your profile.")
     return redirect("profile", username=request.user.username)

@@ -112,6 +112,9 @@ class ViewTests(TestCase):
         response = self.client.get(reverse("profile", args=["me"]))
         self.assertContains(response, "This is you")
         self.assertNotContains(response, 'aria-label="Follow me"')
+        # Profiles are open to every signed-in user, not just followers, and the page says so.
+        self.assertContains(response, "Anyone signed in can see your top-ranked titles")
+        self.assertNotContains(response, "Friends see")
 
     def test_usernames_with_email_characters_work(self):
         make_user("member@example.com")
