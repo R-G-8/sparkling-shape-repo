@@ -47,7 +47,7 @@ OPENROUTER_API_KEY=... SECRET_KEY=x python manage.py eval_recommendations --suit
 | `/import/`, `/import/netflix/` | choose a streaming service; Netflix download guide and CSV upload |
 | `/rank/` | pick between two titles (tap, swipe, or arrow keys) |
 | `/rankings/` | my ranked list |
-| `/titles/<id>/` | a title's poster, overview and cast (TMDB, cached) |
+| `/titles/<id>/` | a title's poster, overview and cast (TMDB, cached); your own titles, or one in someone's top 10 |
 | `/recommendations/` | AI recommendations (OpenRouter, server-side) |
 | `/people/`, `/people/<username>/` | search people, follow them, see their top titles and AI watch personality |
 | `/personality/` | (POST) write or rewrite my watch personality (OpenRouter, server-side, stored) |

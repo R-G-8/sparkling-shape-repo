@@ -12,7 +12,11 @@
   API and are cached in Postgres (`TitleDetails`): found answers for 30 days,
   "no match" for 7. Network errors are never cached, and after one we stop
   calling TMDB for two minutes, so an outage doesn't make every page wait for
-  a timeout; titles then show their name only. Files: `library/importers.py`,
+  a timeout; titles then show their name only. Names in any script match
+  their TMDB entry ("오징어 게임", #42). A title's page opens only for a title
+  in your own history or in someone's top 10, which profiles and Trending
+  already show; any other id is a 404, so nobody can list everyone's imports
+  or spend TMDB calls on them (#44). Files: `library/importers.py`,
   `library/tmdb.py`, `library/details.py`, `library/tests/test_import.py`,
   `library/tests/test_details.py`. To see it: log in, upload the sample file
   linked on the Netflix page, then open `/rank/` or any title in My ranking
@@ -33,7 +37,8 @@
     titles. The server strips Markdown the page would show literally, keeps
     asterisks inside a title ("Don't F\*\*k with Cats"), and trims an
     over-long description to whole sentences. It is saved in
-    `WatchPersonality` and shown on the user's profile, where friends see it,
+    `WatchPersonality` and shown on the user's profile, which anyone signed
+    in can see (#43),
     so viewing a profile never calls the LLM; only the owner can ask for a
     new one.
   - Both share a per-user daily limit (`RECOMMENDATIONS_DAILY_LIMIT`). Every
@@ -54,7 +59,11 @@
     asked for plain text, 60 words at most and titles exactly as listed, it
     passed 16/16 (100%). The same change let the check accept a title's
     short name ("Demon Slayer"), so part of that gain is the check's. All
-    runs on `anthropic/claude-haiku-4.5`.
+    runs on `anthropic/claude-haiku-4.5`. These runs used a looser check for
+    naming a favourite, which also counted part of a word ("romance" for
+    *Roma*) or a common word ("office comedy" for *The Office*). Since #41,
+    both suites need the whole title with its own capitals; the numbers
+    above haven't been re-run with the stricter check.
   - Files: `recommendations/openrouter.py`, `recommendations/services.py`,
     `recommendations/personality.py`, `recommendations/evals/`,
     `recommendations/tests/`. To see it: `/recommendations/`, and "Write my
