@@ -1,8 +1,9 @@
+import logging
 from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.management import CommandError, call_command
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from core.management.commands.seed import DEMO_PEOPLE
@@ -99,3 +100,11 @@ class AuthFlowTests(TestCase):
 
     def test_healthz(self):
         self.assertEqual(self.client.get(reverse("healthz")).json(), {"status": "ok"})
+
+
+class LoggingTests(SimpleTestCase):
+    def test_logs_go_to_stdout(self):
+        # 12-factor: logs go to stdout. A bare StreamHandler would write to stderr.
+        streams = [h.stream for h in logging.getLogger().handlers if isinstance(h, logging.StreamHandler)]
+        self.assertTrue(streams)
+        self.assertEqual({getattr(stream, "name", None) for stream in streams}, {"<stdout>"})
