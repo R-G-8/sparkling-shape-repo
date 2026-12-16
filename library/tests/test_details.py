@@ -12,9 +12,12 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from friends.views import TOP_TITLES
 from library import tmdb
 from library.details import BACKOFF_KEY, details_for
 from library.models import RankedTitle, Title, TitleDetails
+from library.ranking import PUBLIC_TOP
+from trending.services import TOP_N
 
 SEARCH = {
     "results": [
@@ -220,6 +223,31 @@ class ViewTests(TestCase):
         self.assertContains(response, "Squid Game")
         self.assertContains(response, "have details for this title right now")
         self.assertEqual(self.client.get(reverse("rank")).status_code, 200)
+
+    @mock.patch("library.details.tmdb.lookup", return_value=None)
+    def test_title_page_only_for_your_titles_or_someones_top_10(self, lookup):
+        other = get_user_model().objects.create_user("other", password="a-long-unique-pw-9")
+        titles = [Title.objects.create(name=f"Other {i:02}") for i in range(12)]
+        # `other` ranked eleven titles, best first; the twelfth is imported but never picked.
+        for i, title in enumerate(titles[:11]):
+            RankedTitle.objects.create(user=other, title=title, rating=1100 - i, wins=1)
+        RankedTitle.objects.create(user=other, title=titles[11])
+
+        def status(title):
+            return self.client.get(reverse("title_detail", args=[title.pk])).status_code
+
+        self.assertEqual(status(self.squid), 200)  # in my own history
+        self.assertEqual(status(titles[0]), 200)  # other's #1, shown on their profile
+        self.assertEqual(status(titles[9]), 200)  # other's #10
+        self.assertEqual(status(titles[10]), 404)  # other's #11: on no public page
+        self.assertEqual(status(titles[11]), 404)  # imported, never ranked
+        other.is_active = False
+        other.save()
+        self.assertEqual(status(titles[0]), 404)  # inactive users have no profile
+
+    def test_public_top_matches_profiles_and_trending(self):
+        self.assertEqual(PUBLIC_TOP, TOP_TITLES)
+        self.assertEqual(PUBLIC_TOP, TOP_N)
 
     def test_title_page_needs_login_and_a_real_title(self):
         self.assertEqual(self.client.get(reverse("title_detail", args=[9999])).status_code, 404)
