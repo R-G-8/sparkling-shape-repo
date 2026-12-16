@@ -8,11 +8,14 @@ far, and among those, titles with close ratings (the most informative match-up).
 
 import random
 
-from django.db import transaction
+from django.contrib.auth import get_user_model
+from django.db import connection, transaction
 
-from .models import Comparison, RankedTitle
+from .models import Comparison, RankedTitle, ViewingActivity
 
 K_FACTOR = 32
+# Profiles and Trending show each person's top PUBLIC_TOP titles to everyone signed in.
+PUBLIC_TOP = 10
 
 
 class InvalidPick(Exception):
@@ -98,3 +101,46 @@ def ranked_list(user):
         .select_related("title")
         .order_by("-rating", "-wins", "title__name")
     )
+
+
+def in_someones_top(title, n=PUBLIC_TOP):
+    """True if `title` is in the top `n` of any active user's ranking.
+
+    RANK() gives tied titles the same place, so a title that makes the top `n`
+    under either tie-break (profiles break ties by name, Trending by id) counts.
+    Only the rankings of people who ranked this title are numbered.
+    """
+    ranked = RankedTitle._meta.db_table
+    users = get_user_model()._meta.db_table
+    with connection.cursor() as cursor:
+        cursor.execute(
+            f"""
+            SELECT 1 FROM (
+                SELECT rt.title_id,
+                       RANK() OVER (PARTITION BY rt.user_id ORDER BY rt.rating DESC, rt.wins DESC) AS place
+                FROM {ranked} rt
+                JOIN {users} u ON u.id = rt.user_id
+                WHERE (rt.wins > 0 OR rt.losses > 0) AND u.is_active
+                  AND rt.user_id IN (
+                      SELECT user_id FROM {ranked} WHERE title_id = %s AND (wins > 0 OR losses > 0)
+                  )
+            ) ranked
+            WHERE title_id = %s AND place <= %s
+            LIMIT 1
+            """,
+            [title.pk, title.pk, n],
+        )
+        return cursor.fetchone() is not None
+
+
+def can_view_title(user, title):
+    """A title page is for a title in your own history, or one in someone's top
+    PUBLIC_TOP (profiles and Trending already show those to everyone signed in).
+    Anything else would let anyone list every title anyone has imported, and
+    spend a TMDB call on each."""
+    return (
+        RankedTitle.objects.filter(user=user, title=title).exists()
+        or ViewingActivity.objects.filter(user=user, title=title).exists()
+        or in_someones_top(title)
+    )
+

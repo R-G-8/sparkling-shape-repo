@@ -4,7 +4,7 @@
 <h1>{{ person.username }}</h1>
 <p class="lede">{{ followers }} follower{{ followers|pluralize }} · following {{ following_count }}</p>
 {% if is_me %}
-  <p>This is you. Friends see your top-ranked titles here.</p>
+  <p>This is you. Anyone signed in can see your top-ranked titles here.</p>
 {% else %}
   {% include "friends/_follow_button.html" %}
 {% endif %}
@@ -17,7 +17,7 @@
         <p>{{ personality.description }}</p>
       </article>
     {% elif is_me %}
-      <p>Get a fun, AI-written summary of your taste from your top titles. Friends see it here.</p>
+      <p>Get a fun, AI-written summary of your taste from your top titles. Anyone signed in can see it here.</p>
     {% endif %}
     {% if is_me %}
       <form method="post" action="{% url 'watch_personality' %}">

@@ -11,7 +11,7 @@ from .details import details_for, details_map
 from .forms import NetflixUploadForm
 from .importers import MAX_UPLOAD_BYTES, CSVImportError, import_viewing_history, parse_netflix_csv
 from .models import RankedTitle, Title, ViewingActivity
-from .ranking import InvalidPick, next_pair, ranked_list, record_pick
+from .ranking import InvalidPick, can_view_title, next_pair, ranked_list, record_pick
 from .services import SERVICES, SERVICES_BY_SLUG
 
 logger = logging.getLogger(__name__)
@@ -114,6 +114,8 @@ def my_ranking(request):
 @login_required
 def title_detail(request, pk):
     title = get_object_or_404(Title, pk=pk)
+    if not can_view_title(request.user, title):
+        raise Http404("No such title")  # the same answer as a title that doesn't exist
     mine = RankedTitle.objects.filter(user=request.user, title=title).first()
     watched = ViewingActivity.objects.filter(user=request.user, title=title).aggregate(
         times=Count("id"), last=Max("watched_on")

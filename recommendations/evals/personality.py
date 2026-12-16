@@ -23,7 +23,7 @@ from recommendations.personality import (
 )
 from recommendations.services import normalize
 
-from .runner import Result
+from .runner import Result, names_title
 
 MIN_SENTENCES, MAX_SENTENCES = 2, 3
 MIN_FAVOURITES_NAMED = 2
@@ -36,8 +36,8 @@ _AI_TALK = re.compile(r"\b(as an ai|language model|this prompt|the prompt)\b", r
 def _short_names(title):
     """How a person might name a title: in full, or by the part before a colon
     ("Demon Slayer" for "Demon Slayer: Kimetsu no Yaiba")."""
-    names = {normalize(title), normalize(title.split(":", 1)[0])}
-    return {name for name in names if len(name) >= 4}
+    names = {title, title.split(":", 1)[0]}
+    return {name for name in names if len(normalize(name)) >= 4}
 
 
 def sentences(text):
@@ -62,8 +62,7 @@ def score(case, data):
     count = len(sentences(description))
     checks["two_or_three_sentences"] = (MIN_SENTENCES <= count <= MAX_SENTENCES, f"{count} sentences")
 
-    key = f" {normalize(description)} "
-    named = [fav for fav in case["favourites"] if any(f" {name} " in key for name in _short_names(fav))]
+    named = [fav for fav in case["favourites"] if any(names_title(description, name) for name in _short_names(fav))]
     checks["names_two_favourites"] = (len(named) >= MIN_FAVOURITES_NAMED, f"names {named}")
 
     markdown = [match.group(0) for match in _MARKDOWN.finditer(f"{label}\n{description}")]

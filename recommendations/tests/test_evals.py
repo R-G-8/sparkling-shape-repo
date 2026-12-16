@@ -9,7 +9,7 @@ from django.test import SimpleTestCase, override_settings
 
 from recommendations import openrouter
 from recommendations.evals import personality
-from recommendations.evals.runner import load_cases, run_case, run_suite
+from recommendations.evals.runner import load_cases, names_title, run_case, run_suite
 from recommendations.services import ASK_FOR
 
 CASE = {
@@ -53,6 +53,30 @@ class ScoringTests(SimpleTestCase):
         result = run_case(CASE, chat=reply(GOOD_TITLES[:4], reason="word " * 30))
         failed = {name for name, (ok, _) in result.checks.items() if not ok}
         self.assertEqual(failed, {"asked_for_count", "enough_after_cleaning", "short_reasons", "reasons_name_a_favourite"})
+
+    def test_naming_a_favourite_means_the_whole_title(self):
+        # Part of a word, a common word, or a title missing its "The" doesn't count.
+        for text, title, named in [
+            ("A sweeping romance.", "Roma", False),
+            ("Like Roma, it is quiet and personal.", "Roma", True),
+            ("Another office comedy.", "The Office", False),
+            ("If you loved the Office, try this.", "The Office", True),
+            ("A kingdom in peril.", "Kingdom", False),
+            ("Kingdom fans will like the zombies.", "Kingdom", True),
+            ("Set at an elite school.", "Élite", False),
+            ("Like Elite, set at a private school.", "Élite", True),
+            ("Fans of 오징어 게임 will love it.", "오징어 게임", True),
+            ("Don't F**k with Cats fans will binge it.", "Don't F**k with Cats", True),
+        ]:
+            with self.subTest(text=text, title=title):
+                self.assertEqual(names_title(text, title), named)
+
+    def test_common_words_dont_count_as_naming_a_favourite(self):
+        case = {**CASE, "favourites": ["Roma", "The Office", "Kingdom"]}
+        vague = "A sweeping romance, an office comedy and a kingdom in peril."
+        result = run_case(case, chat=reply(GOOD_TITLES, reason=vague))
+        self.assertFalse(result.checks["reasons_name_a_favourite"][0])
+        self.assertEqual(result.checks["reasons_name_a_favourite"][1], "0/10 reasons name a favourite")
 
     def test_flags_duplicates(self):
         result = run_case(CASE, chat=reply(GOOD_TITLES + ["sky rojo"]))
@@ -163,6 +187,12 @@ class PersonalityScoringTests(SimpleTestCase):
         self.assertEqual(self.failed(description=long), {"fits_without_cutting", "two_or_three_sentences"})
         one_title = "You love Money Heist. Plans, masks and a great getaway are your thing."
         self.assertEqual(self.failed(description=one_title), {"names_two_favourites"})
+
+    def test_common_words_dont_count_as_naming_favourites(self):
+        case = {**CASE, "favourites": ["The Crown", "Kingdom", "Narcos"]}
+        crowns = "You like a crown, a kingdom and a long fall. Narcos is your favourite kind of danger."
+        result = personality.run_case(case, chat=personality_reply(description=crowns))
+        self.assertFalse(result.checks["names_two_favourites"][0], result.checks["names_two_favourites"][1])
 
     def test_flags_ai_talk_and_third_person(self):
         self.assertIn("no_ai_talk", self.failed(description=GOOD_PERSONALITY["description"] + " As an AI, I approve."))

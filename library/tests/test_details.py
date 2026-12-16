@@ -12,9 +12,12 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from friends.views import TOP_TITLES
 from library import tmdb
 from library.details import BACKOFF_KEY, details_for
 from library.models import RankedTitle, Title, TitleDetails
+from library.ranking import PUBLIC_TOP
+from trending.services import TOP_N
 
 SEARCH = {
     "results": [
@@ -108,6 +111,22 @@ class ClientTests(TestCase):
         self.assertEqual(tmdb.best_match("the office", results)["id"], 3)
         self.assertEqual(tmdb.best_match("Office Thing", results)["id"], 1)  # no exact match: TMDB's order
         self.assertIsNone(tmdb.best_match("x", [{"media_type": "person"}]))
+
+    def test_best_match_works_for_names_in_any_script(self):
+        results = [
+            {"media_type": "movie", "id": 1, "title": "Blockbuster", "popularity": 900},
+            {"media_type": "tv", "id": 2, "name": "Squid Game", "original_name": "오징어 게임", "popularity": 300},
+        ]
+        # Used to become "" and match every result, so the most popular one won.
+        self.assertEqual(tmdb.best_match("오징어 게임", results)["id"], 2)
+        # A name with no letters or digits matches nothing exactly: TMDB's order decides.
+        self.assertEqual(tmdb.best_match("!!!", list(reversed(results)))["id"], 2)
+        # Accents don't matter ("Élite" used to become "lite").
+        elite = [
+            {"media_type": "tv", "id": 3, "name": "Elite", "original_name": "Élite", "popularity": 20},
+            {"media_type": "movie", "id": 4, "title": "Lite", "popularity": 500},
+        ]
+        self.assertEqual(tmdb.best_match("Élite", elite)["id"], 3)
 
     @mock.patch("library.tmdb._get", side_effect=fake_get)
     def test_lookup(self, get):
@@ -204,6 +223,31 @@ class ViewTests(TestCase):
         self.assertContains(response, "Squid Game")
         self.assertContains(response, "have details for this title right now")
         self.assertEqual(self.client.get(reverse("rank")).status_code, 200)
+
+    @mock.patch("library.details.tmdb.lookup", return_value=None)
+    def test_title_page_only_for_your_titles_or_someones_top_10(self, lookup):
+        other = get_user_model().objects.create_user("other", password="a-long-unique-pw-9")
+        titles = [Title.objects.create(name=f"Other {i:02}") for i in range(12)]
+        # `other` ranked eleven titles, best first; the twelfth is imported but never picked.
+        for i, title in enumerate(titles[:11]):
+            RankedTitle.objects.create(user=other, title=title, rating=1100 - i, wins=1)
+        RankedTitle.objects.create(user=other, title=titles[11])
+
+        def status(title):
+            return self.client.get(reverse("title_detail", args=[title.pk])).status_code
+
+        self.assertEqual(status(self.squid), 200)  # in my own history
+        self.assertEqual(status(titles[0]), 200)  # other's #1, shown on their profile
+        self.assertEqual(status(titles[9]), 200)  # other's #10
+        self.assertEqual(status(titles[10]), 404)  # other's #11: on no public page
+        self.assertEqual(status(titles[11]), 404)  # imported, never ranked
+        other.is_active = False
+        other.save()
+        self.assertEqual(status(titles[0]), 404)  # inactive users have no profile
+
+    def test_public_top_matches_profiles_and_trending(self):
+        self.assertEqual(PUBLIC_TOP, TOP_TITLES)
+        self.assertEqual(PUBLIC_TOP, TOP_N)
 
     def test_title_page_needs_login_and_a_real_title(self):
         self.assertEqual(self.client.get(reverse("title_detail", args=[9999])).status_code, 404)
