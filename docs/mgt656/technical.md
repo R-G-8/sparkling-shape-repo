@@ -62,8 +62,14 @@
     runs on `anthropic/claude-haiku-4.5`. These runs used a looser check for
     naming a favourite, which also counted part of a word ("romance" for
     *Roma*) or a common word ("office comedy" for *The Office*). Since #41,
-    both suites need the whole title with its own capitals; the numbers
-    above haven't been re-run with the stricter check.
+    both suites need the whole title with its own capitals. On 16 December
+    we re-ran both with the stricter check, each case twice:
+    recommendations passed 14/16 (88%,
+    [run](https://github.com/R-G-8/sparkling-shape-repo/actions/runs/49942495478)),
+    both misses a duplicated title; personality passed 16/16 (100%,
+    [run](https://github.com/R-G-8/sparkling-shape-repo/actions/runs/49942506880)).
+    No run failed the stricter favourite check, so the tighter rule didn't
+    lower either pass rate.
   - Files: `recommendations/openrouter.py`, `recommendations/services.py`,
     `recommendations/personality.py`, `recommendations/evals/`,
     `recommendations/tests/`. To see it: `/recommendations/`, and "Write my
